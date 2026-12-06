@@ -1,0 +1,4 @@
+# cmd.exe 只可靠地解析 CRLF 行尾的批处理文件：
+# LF-only 的 .cmd 会被拆错行，导致脚本"跑不起来"（见 build-release.cmd 的事故）。
+*.cmd text eol=crlf
+*.bat text eol=crlf
