@@ -55,6 +55,24 @@ HIDDEN_IMPORTS = (
 _SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$")
 
 
+def force_utf8_stdio() -> None:
+    """把标准输出/错误改成 UTF-8，避免中文日志在非中文编码环境下直接炸掉。
+
+    GitHub Actions 的 windows runner 是 en-US，stdout 被重定向后 Python 用
+    cp1252，`print("打包…")` 会抛 UnicodeEncodeError 让整个打包失败；本地中文
+    Windows（cp936）能编码，所以只在 CI 上暴露。改成 UTF-8 + errors="replace"
+    后，任何环境都不会因为日志中文字符而失败，GitHub 日志页也按 UTF-8 正常显示。
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is None:
+            continue
+        try:
+            reconfigure(encoding="utf-8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(
         description="打包 SQLiteAnything 单文件 exe（带版本号）",
@@ -276,6 +294,7 @@ def make_zip(exe: Path, version: str, output: Path) -> Path:
 
 
 def main(argv=None) -> int:
+    force_utf8_stdio()
     args = parse_args(argv)
     version = args.version or CURRENT_VERSION
     if args.bump:
