@@ -1,0 +1,2432 @@
+{
+  "generated_at": "2026-12-06T15:36:17",
+  "targets": [
+    "sim",
+    "real"
+  ],
+  "runs": {
+    "sim": {
+      "target": "sim",
+      "started": 1796542410.7688203,
+      "elapsed": 82.4,
+      "testsRun": 300,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "real": {
+      "target": "real",
+      "started": 1796542493.221322,
+      "elapsed": 84.1,
+      "testsRun": 300,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 1
+    }
+  },
+  "rows": [
+    {
+      "test": "tests.realenv.test_es.EsParity.test_c01_connect_info_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_c02_close_and_reconnect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_c03_bulk_connections",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_c04_raw_http",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d01_write_all_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d02_bulk_write",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d03_point_read",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d04_query_sort_page",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d05_highlight_and_count",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d06_aggregations",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d07_delete_by_query_bulk_and_single",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d08_count_after_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d09_boundary_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d10_update_upsert_and_create_conflict",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d11_bulk_item_errors",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_d12_auto_create_index_on_write",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m01_create_index",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m02_query_index",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m03_update_settings",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m04_delete_index",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m05_add_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m06_modify_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m07_delete_field_by_migration",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m08_duplicate_create",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m09_delete_missing_index",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_es.EsParity.test_m10_cluster_health_and_cat_health",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_admin_create_list_describe_topic",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_admin_create_partitions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_admin_create_topic_errors",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_admin_delete_topic_and_missing",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_admin_describe_configs",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_assign_seek_position",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_auto_offset_reset_earliest",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_auto_offset_reset_latest",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_offset_lookups",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_offset_out_of_range",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_consumer_poll_timeout_without_data",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_group_commit_async_and_offsets",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_group_describe_list_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_group_subscribe_commit_and_resume",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_group_two_consumers_split_partitions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_group_unknown_and_offset_only",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_metadata_unknown_topic_not_created",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_acks_modes",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_auto_creates_topic",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_flush_batch_offsets",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_gzip_compression",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_multi_partition",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_roundtrip_fields",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_kafka.KafkaParity.test_produce_tombstone",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoCommandParity.test_count_and_distinct",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoCommandParity.test_empty_write_batch_rejected",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoCommandParity.test_error_codes",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoCommandParity.test_explain_structure",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoCommandParity.test_find_and_modify_shape",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c01_connect_ping_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c02_reconnect_read_write",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c03_bulk_connect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c04_raw_op_msg_ping",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c05_cursor_batching",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c06_hello_wire_version",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoConnectionParity.test_c07_server_status_shape",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d01_write_all_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d02_bulk_insert",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d03_point_read",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d04_filter_sort_page",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d05_aggregate",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d06_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d07_query_after_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d08_boundary_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d09_update_operators",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d10_rename_and_array_update",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoDataParity.test_d11_duplicate_key",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m01_create_collection",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m02_list_collections_fields",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m03_rename_collection_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m04_coll_mod_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m05_drop_collection",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m06_add_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m07_modify_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m08_unset_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m09_unique_index",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mongo.MongoMetadataParity.test_m10_index_metadata",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c01_connect_connack_and_ping",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c02_paho_qos1_pubsub",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c03_keepalive_timeout_and_ping",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c04_duplicate_client_id_takeover",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c05_protocol_version_error_paths",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c06_client_id_boundaries",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c07_first_packet_and_invalid_subscribe",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttConnectionParity.test_c08_username_without_password_accepted",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttDataParity.test_d01_bidirectional_qos0_qos1",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttDataParity.test_d02_wildcards",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttDataParity.test_d03_overlapping_live_subscriptions_once",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttDataParity.test_d04_binary_payload",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttDataParity.test_d05_qos2_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s01_suback_unsuback_and_unsubscribe",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s02_persistent_session_restores_subscriptions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s03_clean_session_discards",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s04_retained_replay_and_flags",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s05_retained_replay_per_matching_filter",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s06_retained_clear",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s07_will_on_abnormal_and_normal_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s08_will_retain",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s09_offline_queue_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mqtt.MqttSessionParity.test_s10_qos1_redelivery_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_beat",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_catalog_services",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_cluster_filter",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_config_history",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_config_lifecycle",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_config_listener_immediate_change",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_config_tenant_isolation",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_delete_non_empty_service",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_duplicate_service",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_get_missing_instance",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_health_liveness_readiness",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_healthy_only_filter",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_instance_lifecycle",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_missing_config",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_missing_service",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_namespace_lifecycle",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_namespace_list_contains_public",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_server_state",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_service_lifecycle",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_nacos.NacosParity.test_unknown_api",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c01_connect_and_return_one",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c02_close_keeps_other_connection_usable",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c03_reconnect_after_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c04_bulk_connect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c05_bulk_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c06_service_usable_after_bulk_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jConnectionParity.test_c07_raw_bolt_handshake_and_goodbye",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d01_write_all_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d02_bulk_write_unwind",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d03_point_read",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d04_filter_sort_page",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d05_optional_match_and_path",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d06_group_aggregate",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d07_bulk_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d08_query_after_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d09_merge_on_create_on_match",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jDataParity.test_d10_boundary_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m01_create_node_label",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m02_query_label",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m03_migrate_label",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m04_drop_label",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m05_add_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m06_modify_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jMetadataParity.test_m07_delete_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p01_numeric_result_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p02_string_functions_and_tostring_format",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p03_conversion_functions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p04_aggregate_nulls_and_collect_order",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p05_labels_and_properties_shape",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p06_float_special_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p07_set_null_and_map_semantics",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p08_distinct_union_and_null_sorting",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p09_error_codes",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jTypeParity.test_p10_integer_string_conversions_keep_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jUnsupportedSurfaceGap.test_gap_ddl_create_index_and_constraint",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_neo4j.Neo4jUnsupportedSurfaceGap.test_gap_subquery_show_explain_profile_load_csv",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgConnectionParity.test_c01_connect_select_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgConnectionParity.test_c02_reconnect_after_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgConnectionParity.test_c03_independent_connections",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgDataParity.test_d01_transaction_commit_and_rollback",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgDataParity.test_d02_failed_transaction_blocks_until_rollback",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgDataParity.test_d03_parameter_binding",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgDataParity.test_d04_error_sqlstates",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgDataParity.test_d05_update_delete_where",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s01_create_schema_and_current_schema",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s02_duplicate_schema",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s03_qualified_table_and_view",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s04_pg_tables_reports_schema",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s05_drop_schema_restrict_and_cascade",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s06_schema_persists_across_reconnect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s07_search_path_unqualified_dml",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s08_drop_missing_schema_if_exists",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s09_unknown_schema_is_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgSchemaParity.test_s10_schema_is_transactional",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t01_type_roundtrip",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t02_defaults_and_not_null",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t03_primary_key_unique",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t04_check_and_foreign_key",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t05_alter_add_column_default",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t06_drop_table_and_missing",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t07_multirow_rowcounts",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t08_aggregate_order_limit",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgTableParity.test_t09_unicode_and_null",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgUnsupportedSurfaceGap.test_g01_explicitly_unsupported_features",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgViewParity.test_v01_create_view",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgViewParity.test_v02_create_or_replace_view",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgViewParity.test_v03_view_with_join",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_pgwire.PgViewParity.test_v04_drop_view",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisConnectionParity.test_c01_single_connect_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisConnectionParity.test_c02_reconnect_after_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisConnectionParity.test_c03_bulk_connect_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisConnectionParity.test_c04_raw_resp",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d01_write_all_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d02_bulk_write",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d03_point_read",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d04_filter_sort_page",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d05_aggregate",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d06_bulk_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d07_query_after_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d08_boundary_values",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisDataParity.test_d09_overwrite",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m01_create_hash",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m02_query_keys",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m03_rename_table",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m04_logical_databases",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m05_add_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m06_modify_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m07_delete_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m08_expiry_metadata",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisMetadataParity.test_m09_error_paths",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisResp3Parity.test_r01_hello_map_and_shapes",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisResp3Parity.test_r02_client_state_echo",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisResp3Parity.test_r03_resp3_subscribe_mode",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisResp3Parity.test_r04_resp3_hgetall_via_client",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s01_error_messages",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s02_ttl_boundaries",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s03_expire_conditions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s04_scan_cursor_and_count",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s05_zset_tie_order",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s06_set_options",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s07_pubsub",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_redis.RedisSemanticsParity.test_s08_transactions",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c01_single_connect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c02_single_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c03_reconnect_after_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c04_bulk_connect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c05_bulk_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c06_service_usable_after_bulk_close",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3ConnectionParity.test_c07_raw_http_unsigned_then_usable",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d01_write_text_json_binary_empty_cjk",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d02_bulk_write",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d03_point_read_head_and_range",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d04_list_v2_prefix_delimiter_paging",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d05_list_v1_marker",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d06_bulk_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d07_get_after_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d08_one_mb_binary_roundtrip",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d09_multipart_upload",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d10_abort_multipart_and_copy",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d11_range_edge_cases",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d12_conditional_requests",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d13_delete_objects_quiet",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d14_list_encoding_type_url",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d15_list_multipart_uploads_and_parts",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3DataParity.test_d16_copy_conditions_and_errors",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m01_create_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m02_query_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m03_delete_nonempty_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m04_delete_empty_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m05_add_metadata_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m06_modify_metadata_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m07_delete_metadata_field",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m08_migrate_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m09_duplicate_create_bucket",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m10_error_codes_and_status",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m11_etag_quoting_and_defaults",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m12_metadata_header_case",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m13_get_bucket_location",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m14_presigned_urls",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_s3.S3MetadataParity.test_m15_unsupported_capabilities_are_explicit",
+      "status": {
+        "sim": "PASS",
+        "real": "SKIP"
+      },
+      "detail": {
+        "real": "真实 MinIO 支持桶策略/版本控制，不做 501 断言"
+      },
+      "verdict": "真实侧跳过（按设计/环境）"
+    },
+    {
+      "test": "tests.realenv.test_smoke.EsSmoke.test_info",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.KafkaSmoke.test_metadata",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.MongoSmoke.test_ping",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.MqttSmoke.test_connect",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.Neo4jSmoke.test_return_one",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.PgWireSmoke.test_select_one",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.RedisSmoke.test_ping",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.S3Smoke.test_list_buckets",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_smoke.VectorSmoke.test_collections",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.QdrantClientParity.test_parity_client_filter_and_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.QdrantClientParity.test_parity_client_roundtrip",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_c01_root_and_health",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_c02_collection_lifecycle",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_c03_create_conflicts_and_validation",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_c04_documented_create_gaps",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_c05_payload_index_documented_gap",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d01_upsert_retrieve_get_overwrite",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d02_operation_ids_and_wait",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d03_empty_update_is_400",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d04_cosine_search",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d05_dot_scores_threshold_and_large_limit",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d06_euclid_distance_semantics",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d07_filter_boolean_groups",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d08_filter_range_and_any",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d09_filter_nested_key",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d10_scroll_pagination",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d11_scroll_with_filter",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d12_delete_by_filter_and_ids",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d13_payload_set_and_delete",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d14_validation_error_paths",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d15_empty_collection",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d16_query_endpoint",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d17_batch_write_and_duplicate_ids",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_vector.VectorParity.test_parity_d18_get_point_defaults",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    }
+  ]
+}

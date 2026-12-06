@@ -1,0 +1,98 @@
+"""Kafka 协议错误码。
+
+Kafka 的客户端只认数字错误码（``error_code``），错误信息是辅助。内部一律抛
+:class:`KafkaError`，由命令层按各 API 的回包形状落到 ``error_code`` 字段里；
+写入类命令（Produce / CreateTopics 等）按分区或按资源分别回错误。
+"""
+from __future__ import annotations
+
+#: 常用错误码（只列实现里真的会返回的，值来自 Kafka 官方 Errors）
+NONE = 0
+OFFSET_OUT_OF_RANGE = 1
+CORRUPT_MESSAGE = 2
+UNKNOWN_TOPIC_OR_PARTITION = 3
+LEADER_NOT_AVAILABLE = 5
+REQUEST_TIMED_OUT = 7
+MESSAGE_TOO_LARGE = 10
+COORDINATOR_NOT_AVAILABLE = 15
+NOT_COORDINATOR = 16
+INVALID_TOPIC_EXCEPTION = 17
+ILLEGAL_GENERATION = 22
+INCONSISTENT_GROUP_PROTOCOL = 23
+INVALID_GROUP_ID = 24
+UNKNOWN_MEMBER_ID = 25
+INVALID_SESSION_TIMEOUT = 26
+REBALANCE_IN_PROGRESS = 27
+UNSUPPORTED_VERSION = 35
+TOPIC_ALREADY_EXISTS = 36
+INVALID_PARTITIONS = 37
+INVALID_REPLICATION_FACTOR = 38
+INVALID_CONFIG = 40
+INVALID_REQUEST = 42
+UNSUPPORTED_FOR_MESSAGE_FORMAT = 43
+INVALID_TXN_STATE = 48
+GROUP_ID_NOT_FOUND = 69
+UNSUPPORTED_COMPRESSION_TYPE = 76
+MEMBER_ID_REQUIRED = 79
+UNKNOWN_SERVER_ERROR = -1
+
+#: 错误码 → 名称（日志和测试用；不必覆盖全部 Kafka 错误）
+NAMES = {
+    NONE: "NONE",
+    OFFSET_OUT_OF_RANGE: "OFFSET_OUT_OF_RANGE",
+    CORRUPT_MESSAGE: "CORRUPT_MESSAGE",
+    UNKNOWN_TOPIC_OR_PARTITION: "UNKNOWN_TOPIC_OR_PARTITION",
+    LEADER_NOT_AVAILABLE: "LEADER_NOT_AVAILABLE",
+    REQUEST_TIMED_OUT: "REQUEST_TIMED_OUT",
+    MESSAGE_TOO_LARGE: "MESSAGE_TOO_LARGE",
+    COORDINATOR_NOT_AVAILABLE: "COORDINATOR_NOT_AVAILABLE",
+    NOT_COORDINATOR: "NOT_COORDINATOR",
+    INVALID_TOPIC_EXCEPTION: "INVALID_TOPIC_EXCEPTION",
+    ILLEGAL_GENERATION: "ILLEGAL_GENERATION",
+    INCONSISTENT_GROUP_PROTOCOL: "INCONSISTENT_GROUP_PROTOCOL",
+    INVALID_GROUP_ID: "INVALID_GROUP_ID",
+    UNKNOWN_MEMBER_ID: "UNKNOWN_MEMBER_ID",
+    INVALID_SESSION_TIMEOUT: "INVALID_SESSION_TIMEOUT",
+    REBALANCE_IN_PROGRESS: "REBALANCE_IN_PROGRESS",
+    UNSUPPORTED_VERSION: "UNSUPPORTED_VERSION",
+    TOPIC_ALREADY_EXISTS: "TOPIC_ALREADY_EXISTS",
+    INVALID_PARTITIONS: "INVALID_PARTITIONS",
+    INVALID_REPLICATION_FACTOR: "INVALID_REPLICATION_FACTOR",
+    INVALID_CONFIG: "INVALID_CONFIG",
+    INVALID_REQUEST: "INVALID_REQUEST",
+    UNSUPPORTED_FOR_MESSAGE_FORMAT: "UNSUPPORTED_FOR_MESSAGE_FORMAT",
+    INVALID_TXN_STATE: "INVALID_TXN_STATE",
+    GROUP_ID_NOT_FOUND: "GROUP_ID_NOT_FOUND",
+    UNSUPPORTED_COMPRESSION_TYPE: "UNSUPPORTED_COMPRESSION_TYPE",
+    MEMBER_ID_REQUIRED: "MEMBER_ID_REQUIRED",
+    UNKNOWN_SERVER_ERROR: "UNKNOWN_SERVER_ERROR",
+}
+
+#: 会话超时的上下限（与 Kafka 默认值一致；超出报 INVALID_SESSION_TIMEOUT）
+MIN_SESSION_TIMEOUT_MS = 6000
+MAX_SESSION_TIMEOUT_MS = 1_800_000
+
+
+class KafkaError(Exception):
+    """带 Kafka 错误码的异常。"""
+
+    def __init__(self, code: int, message: str = "") -> None:
+        self.code = code
+        self.message = message or NAMES.get(code, f"error {code}")
+        super().__init__(self.message)
+
+    def __repr__(self) -> str:  # pragma: no cover - 调试辅助
+        return f"KafkaError({self.code}, {self.message!r})"
+
+
+class OffsetOutOfRange(KafkaError):
+    """Fetch / ListOffsets 的 offset 越界；回包要带 log_start_offset。"""
+
+    def __init__(self, log_start: int, message: str = "") -> None:
+        super().__init__(OFFSET_OUT_OF_RANGE,
+                         message or f"offset 越界，日志起点是 {log_start}")
+        self.log_start = log_start
+
+
+def name(code: int) -> str:
+    return NAMES.get(code, f"ERROR_{code}")

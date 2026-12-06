@@ -1,0 +1,13 @@
+# 练习场客户端依赖；服务端本身只用 Python 标准库 + SQLite，不需要这些。
+# 版本与 README 的实测环境对齐（JupyterLab 4.6 / 各官方客户端）。
+jupyterlab>=4.0
+redis>=5
+pymongo>=4
+elasticsearch>=8.11,<9
+neo4j>=5
+psycopg[binary]>=3.1
+pymysql>=1.1
+qdrant-client>=1.7
+boto3>=1.28
+kafka-python>=2.0
+paho-mqtt>=2.0

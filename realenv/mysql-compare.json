@@ -1,0 +1,365 @@
+{
+  "generated_at": "2026-12-06T18:57:52",
+  "targets": [
+    "sim",
+    "real"
+  ],
+  "runs": {
+    "sim": {
+      "target": "sim",
+      "started": 1796554666.2074254,
+      "elapsed": 2.1,
+      "testsRun": 42,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "real": {
+      "target": "real",
+      "started": 1796554668.2865508,
+      "elapsed": 4.2,
+      "testsRun": 42,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "rows": [
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_alter_add_column",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_auto_increment_and_last_insert_id",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_crud_and_declared_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_duplicate_key_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_information_schema_data_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_insert_ignore_and_null_semantics",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_join_and_aggregate",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_like_is_case_insensitive_for_ascii",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_limit_offset",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_on_duplicate_key_update",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_on_duplicate_preserves_untouched_columns",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_show_columns_portable_fields",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_show_create_table_tokens",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_syntax_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_tinyint_boolean",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_transaction_rollback",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_truncate_resets_auto_increment",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_unknown_table_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_utf8_roundtrip",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_version",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL57Parity.test_version_comment",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_alter_add_column",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_auto_increment_and_last_insert_id",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_crud_and_declared_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_duplicate_key_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_information_schema_data_types",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_insert_ignore_and_null_semantics",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_join_and_aggregate",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_like_is_case_insensitive_for_ascii",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_limit_offset",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_on_duplicate_key_update",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_on_duplicate_preserves_untouched_columns",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_show_columns_portable_fields",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_show_create_table_tokens",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_syntax_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_tinyint_boolean",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_transaction_rollback",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_truncate_resets_auto_increment",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_unknown_table_error",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_utf8_roundtrip",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_version",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    },
+    {
+      "test": "tests.realenv.test_mysql.MySQL80Parity.test_version_comment",
+      "status": {
+        "sim": "PASS",
+        "real": "PASS"
+      },
+      "verdict": "一致"
+    }
+  ]
+}

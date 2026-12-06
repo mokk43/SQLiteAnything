@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>SQLiteAnything Console</title>
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div id="app">
+    <div style="min-height:100vh;display:grid;place-items:center;color:#64748b;font-family:system-ui,sans-serif">
+      <div style="text-align:center">
+        <div style="font-size:15px;font-weight:600;color:#0f172a">SQLiteAnything Console</div>
+        <div style="font-size:12px;margin-top:6px">正在加载控制台…</div>
+      </div>
+    </div>
+  </div>
+  <noscript>
+    <div style="padding:32px;font-family:system-ui,sans-serif">
+      控制台需要启用 JavaScript。你也可以直接调用 <code>/api/overview</code> 等 JSON 接口。
+    </div>
+  </noscript>
+  <div id="toasts"></div>
+  <script type="module" src="/assets/app.js"></script>
+</body>
+</html>

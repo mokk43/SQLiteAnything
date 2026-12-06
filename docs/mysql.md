@@ -1,0 +1,223 @@
+# MySQL（5.7 / 8.0）
+
+**两个服务、两个 `.db`、两个大版本。** 协议按 MySQL 4.1+ 的真实报文实现：
+握手、认证、命令包、结果集、预处理语句都走标准格式，PyMySQL / JDBC / mysql
+命令行等官方客户端可以不改代码连上来。
+
+| 项 | 值 |
+|---|---|
+| 服务 | `mysql57`（3307）、`mysql80`（3306） |
+| 数据文件 | `data/<项目>/mysql57.db`、`mysql80.db`（WAL） |
+| 版本 | 服务固定：`5.7` 默认 `mysql_native_password` / 45；`8.0` 默认 `caching_sha2_password` / 255 |
+| 依赖 | 服务端只用 Python 标准库 + SQLite |
+
+## 1. 快速开始
+
+```python
+import pymysql
+
+conn = pymysql.connect(host="127.0.0.1", port=3306,
+                       user="root", password="", database="sqliteany",
+                       charset="utf8mb4")
+cur = conn.cursor()
+cur.execute("CREATE TABLE user(id BIGINT AUTO_INCREMENT PRIMARY KEY, "
+            "name VARCHAR(64) NOT NULL, created DATETIME DEFAULT CURRENT_TIMESTAMP)")
+cur.execute("INSERT INTO user(name) VALUES ('张三')")
+cur.execute("SELECT id, name FROM user")
+print(cur.fetchall())
+```
+
+JDBC 连接串（8.0；5.7 把端口换成 `3307`）：
+
+```text
+jdbc:mysql://127.0.0.1:3306/sqliteany?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+```
+
+`mysql` 命令行：
+
+```bash
+mysql -h 127.0.0.1 -P 3306 -u root --skip-password -D sqliteany
+```
+
+上面默认连 8.0（`3306`）；要连 5.7 把端口换成 `3307`。
+
+> 8.0 的 `caching_sha2_password` 只实现 **fast-auth** 路径：服务端收到 scramble 后回
+> `AuthMoreData(0x03)`，不提供 RSA 公钥交换。JDBC 8 需要
+> `allowPublicKeyRetrieval=true`；开了 SSL 的客户端请先关掉 SSL。
+
+## 2. 协议
+
+### 2.1 包格式
+
+4 字节头（3 字节长度 + 1 字节序号）+ payload。每条命令客户端序号从 0 开始，
+服务端响应从 1 开始递增；不支持 >16MB 的单包拆分。
+
+### 2.2 握手
+
+`HandshakeV10`：协议版本 10、版本串、连接 id、20 字节 scramble、
+capability flags、字符集、状态位、认证插件名。声明开启的能力：
+
+`PROTOCOL_41`、`LONG_PASSWORD`、`LONG_FLAG`、`CONNECT_WITH_DB`、`TRANSACTIONS`、
+`SECURE_CONNECTION`、`MULTI_STATEMENTS`、`MULTI_RESULTS`、`PS_MULTI_RESULTS`、
+`PLUGIN_AUTH`、`CONNECT_ATTRS`、`PLUGIN_AUTH_LENENC_CLIENT_DATA`、`DEPRECATE_EOF`。
+
+刻意不开 `SSL` / `COMPRESS` / `SESSION_TRACK` / `LOCAL_FILES`：开了之后客户端会
+走进没有实现的通道。
+
+### 2.3 认证
+
+| 版本 | 默认插件 | 校验 |
+|---|---|---|
+| 5.7 | `mysql_native_password` | `SHA1(pw) XOR SHA1(nonce + SHA1(SHA1(pw)))` |
+| 8.0 | `caching_sha2_password` | `SHA256(pw) XOR SHA256(SHA256(SHA256(pw)) + nonce)`，fast-auth |
+
+- 客户端默认插件和服务端不一致时，服务端发 `AuthSwitchRequest`，客户端重算后放行。
+- 配置了 `auth` 才校验口令；没配（默认）接受任意用户名/口令，只完成握手。
+- 空口令走 MySQL 的“无密码”路径：服务端直接回 OK，不发 `AuthMoreData`。
+
+### 2.4 命令
+
+| 命令 | 支持 |
+|---|---|
+| `COM_QUERY` | 文本查询；开了 `MULTI_STATEMENTS` 时按分号拆多条 |
+| `COM_PING` / `COM_INIT_DB` / `COM_QUIT` | 支持 |
+| `COM_FIELD_LIST` | 支持（返回列定义 + EOF） |
+| `COM_STMT_PREPARE` / `EXECUTE` / `CLOSE` / `RESET` | 支持，含二进制结果行 |
+| `COM_STMT_SEND_LONG_DATA` | 支持（参数长数据） |
+| `COM_RESET_CONNECTION` / `COM_SET_OPTION` / `COM_CHANGE_USER` | 简化处理 |
+| `COM_PROCESS_KILL` / `COM_SHUTDOWN` | 不支持，返回 1047 |
+
+### 2.5 结果集
+
+列数 → `ColumnDefinition41` →（未开 `DEPRECATE_EOF` 时）EOF → 文本行 → EOF/OK。
+开了 `DEPRECATE_EOF` 的客户端收 `0xFE` 头的 OK 包。预处理语句返回 Binary Row：
+`0x00` + NULL 位图 + 按列类型的二进制值。
+
+## 3. SQL 支持
+
+### 3.1 查询与写入
+
+- `SELECT`（含 JOIN、子查询、聚合、窗口函数、`LIMIT n` 与 `LIMIT offset, n`）；
+- `INSERT` / `REPLACE` / `UPDATE` / `DELETE`，返回 affected rows 与
+  `LAST_INSERT_ID()`；
+- `INSERT ... ON DUPLICATE KEY UPDATE` 改写为 SQLite 的 `ON CONFLICT ... DO UPDATE`
+  （冲突目标取主键，无主键时取首个唯一索引），未列出的列保留原值；
+- `SET`（`NAMES`、`autocommit`、`@@session.x`）、`USE`；
+- `BEGIN` / `START TRANSACTION` / `COMMIT` / `ROLLBACK` / `SAVEPOINT`；
+- 系统变量：`@@version`、`@@sql_mode`、`@@autocommit`、`@@character_set_*`、
+  `@@transaction_isolation` 等约 50 个；
+- 常用函数：`VERSION()`、`DATABASE()`、`USER()`、`CONNECTION_ID()`、
+  `LAST_INSERT_ID()`、`NOW()`、`CURDATE()`、`CONCAT()`、`IF()`、`IFNULL()`、
+  `DATE_FORMAT()`、`UNIX_TIMESTAMP()`、`FROM_UNIXTIME()`、`GROUP_CONCAT(... SEPARATOR)`。
+
+### 3.2 DDL
+
+- `CREATE TABLE`：列类型、`NOT NULL`、`DEFAULT`、`AUTO_INCREMENT`、
+  `PRIMARY KEY`、`UNIQUE KEY`、`KEY/INDEX`、`FOREIGN KEY`、`CHECK`；
+  表选项（`ENGINE`/`CHARSET`/`COLLATE`）忽略；
+- `ALTER TABLE`：`ADD COLUMN`、`ADD INDEX/KEY/UNIQUE`、`DROP INDEX/KEY`、
+  `DROP COLUMN`、`RENAME COLUMN`、`RENAME TO`；`MODIFY` / `CHANGE` 按空操作
+  处理（SQLite 不支持改列类型，保留数据优先）；
+- `DROP TABLE`、`TRUNCATE TABLE`（同时重置自增）、`RENAME TABLE`、
+  `CREATE/DROP INDEX`、`CREATE/DROP DATABASE`（逻辑单库，空操作）。
+
+### 3.3 元数据
+
+- `SHOW TABLES / DATABASES / COLUMNS / FIELDS / INDEX / CREATE TABLE /
+  VARIABLES / STATUS / ENGINES / WARNINGS / PROCESSLIST / TABLE STATUS`；
+- `DESCRIBE` / `DESC`；
+- `information_schema`：`SCHEMATA`、`TABLES`、`COLUMNS`、`STATISTICS`、
+  `KEY_COLUMN_USAGE`、`TABLE_CONSTRAINTS`、`REFERENTIAL_CONSTRAINTS`。
+  连接时 `ATTACH` 成内存 schema，DDL 后刷新。
+
+## 4. 两个版本的差异
+
+| 项 | 5.7 | 8.0 |
+|---|---|---|
+| 版本串 | `5.7.44` | `8.0.36` |
+| 默认认证插件 | `mysql_native_password` | `caching_sha2_password` |
+| 握手字符集 | 45（utf8mb4_general_ci） | 255（utf8mb4_0900_ai_ci） |
+| 其余命令/结果集 | 共用同一套实现 | 共用同一套实现 |
+
+服务已按版本拆开：`mysql57` 固定 5.7、`mysql80` 固定 8.0；配置里的 `version`
+只用于覆盖完整版本串（如 `5.7.44` / `8.0.43`），`auth_plugin` 可强制指定插件。
+
+## 5. 未支持与降级
+
+| 能力 | 行为 |
+|---|---|
+| SSL / TLS | 不声明 `CLIENT_SSL`；客户端需关 SSL |
+| `caching_sha2` 完整认证 | 只走 fast-auth，不做 RSA 公钥交换 |
+| 存储过程 / 函数 / 事件 / 触发器 | 不支持，报 1235 或 1064 |
+| 复制 / 集群 / 多主 | 不做 |
+| 服务器端游标、`COM_STMT_FETCH` | 不支持 |
+| `ON DUPLICATE KEY UPDATE` | 改写为 `ON CONFLICT(<主键/唯一键>) DO UPDATE`；无主键且无唯一索引时退回 `INSERT OR REPLACE` |
+| 无变化的 `UPDATE` | `affected_rows` 返回匹配行数（MySQL 返回 changed rows，通常是 0） |
+| `UPDATE/DELETE ... LIMIT n` | 不支持，报 1064 |
+| 字符串反斜杠转义 | 不按 MySQL 规则解释，`LENGTH` 等结果可能不同 |
+| 5.7 `SHOW COLUMNS` 的 `Type` | 无显示宽度（`bigint` 而非 `bigint(20)`） |
+| 8.0 `SHOW COLUMNS` 的 `Extra` | 不返回 `DEFAULT_GENERATED` |
+| `ALTER ... MODIFY/CHANGE` | 空操作，不改列类型 |
+| `FULLTEXT` / `SPATIAL` 索引 | 按普通索引创建，不做全文检索 |
+| 多库 | 任意 `USE db` 都落到该服务自己的 `mysql57.db` / `mysql80.db` |
+| `information_schema` 精确列 | 部分列返回 `NULL`/空串；`COLUMN_TYPE` 来自建表声明 |
+| 并发写 | SQLite 单写者，并发写可能 `database is locked`（有 5s busy_timeout） |
+
+## 6. 技术架构
+
+```text
+TCP :3306（mysql80） / :3307（mysql57）
+  └─ MySQLHandler（core.py）        握手/认证/命令循环/预处理
+       ├─ wire.py                    包、lenenc、OK/ERR/EOF、列定义、二进制行
+       ├─ auth.py                    native / caching_sha2 scramble
+       └─ sql.py                     MySQL 方言 → SQLite；Session = 一条 sqlite3 连接
+            ├─ _segments / _mask_strings   字符串与注释保护
+            ├─ translate                 LIMIT a,b、@@变量、函数、ON DUPLICATE
+            ├─ translate_ddl             CREATE/ALTER/DROP/TRUNCATE → SQLite 语句
+            └─ information_schema        ATTACH ':memory:'，DDL 后重建
+```
+
+一条连接一个 SQLite 连接、一个 Session；数据文件 WAL 模式，停服后拷走即可备份。
+MySQL 的“库”是逻辑概念：`CREATE DATABASE` / `USE` 不改文件，所有表都在该服务自己的
+`mysql57.db` / `mysql80.db` 里。
+
+## 7. 配置
+
+```jsonc
+"mysql57": {
+  "enabled": true,
+  "port": 3307,
+  "version": "5.7",        // 可写完整串，如 5.7.44
+  "database": "sqliteany", // 默认逻辑库名
+  "auth": null             // "user:pass"；null 表示不校验口令
+},
+"mysql80": {
+  "enabled": true,
+  "port": 3306,
+  "version": "8.0",
+  "database": "sqliteany",
+  "auth": null
+}
+```
+
+## 8. 测试
+
+```bash
+python -m unittest discover -s tests/mysql -t .   # 协议/认证/DDL/SHOW/事务/预处理
+python -m unittest tests.e2e.test_mysql           # PyMySQL 端到端（5.7 + 8.0）
+python -m tests.realenv.run_compare --targets sim,real --only mysql   # 真实 5.7/8.0 对拍
+```
+
+`tests/mysql/helper.py` 里有一个手写报文的原始客户端，用来断言握手版本串、
+认证插件、EOF 两种形态、`COM_STMT_EXECUTE` 的二进制行；PyMySQL 只覆盖文本协议，
+测不到预处理语句。
+
+## 9. 与真实 MySQL 的差异
+
+- **不是存储引擎替代**：SQLite 的类型、排序规则、并发模型和 InnoDB 不同；
+  `utf8mb4_0900_ai_ci` 只是声明，实际比较按 SQLite 的规则。
+- **事务隔离**：SQLite 单写者 + `BEGIN DEFERRED`，不是 MySQL 的
+  `REPEATABLE READ` 语义；高并发写会串行化。
+- **DDL 能力**：`MODIFY/CHANGE`、部分 `ALTER` 是空操作；需要改列类型时请重建表。
+- **性能**：万级数据、百级 QPS 可用；复杂 JOIN/深分页会明显慢于真实 MySQL。
+- **定位**：开发、测试、演示、CI 的替身；核心生产请用真实 MySQL。

@@ -1,0 +1,19 @@
+__pycache__/
+*.pyc
+data/
+logs/
+*.db
+*.db-wal
+*.db-shm
+.coverage
+.pytest_cache/
+.venv/
+htmlcov/
+realenv/volumes/
+build/
+dist/
+*.spec
+*.exe
+*.zip
+# 本地生成的运行配置（首次启动会自动创建）
+config.jsonc

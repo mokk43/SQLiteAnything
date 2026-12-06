@@ -1,0 +1,610 @@
+{
+  "updated": "2026-12-06",
+  "note": "能力状态：full=客户端可观察行为已覆盖；partial=核心可用但有明确边界；none=明确报错/未实现。tests 是进程内用例数，parity 是 tests/realenv 双目标用例数。",
+  "middlewares": [
+    {
+      "name": "redis",
+      "label": "Redis",
+      "status": "full",
+      "summary": "136 条命令、RESP2/RESP3、事务与发布订阅；单机单写者。",
+      "tests": 106,
+      "parity": 34,
+      "capabilities": [
+        {
+          "name": "连接/服务/键空间",
+          "status": "full",
+          "note": "PING/INFO/CONFIG/SCAN/TTL 等"
+        },
+        {
+          "name": "字符串/哈希/列表/集合/有序集合",
+          "status": "full",
+          "note": "含 TTL、SCAN、BLPOP"
+        },
+        {
+          "name": "事务与 WATCH",
+          "status": "full",
+          "note": "入队阶段不校验参数，错误延后到 EXEC"
+        },
+        {
+          "name": "发布订阅",
+          "status": "full",
+          "note": "进程内，重启消失"
+        },
+        {
+          "name": "Stream",
+          "status": "partial",
+          "note": "基础命令；无消费组"
+        },
+        {
+          "name": "Lua / 集群 / ACL",
+          "status": "none",
+          "note": "明确报错"
+        }
+      ],
+      "gaps": [
+        "Lua 脚本",
+        "Stream 消费组",
+        "集群/哨兵/主从",
+        "用户级 ACL"
+      ]
+    },
+    {
+      "name": "mongo",
+      "label": "MongoDB",
+      "status": "full",
+      "summary": "OP_MSG/BSON、CRUD、14 个聚合阶段、索引与 SCRAM；无查询优化器。",
+      "tests": 464,
+      "parity": 33,
+      "capabilities": [
+        {
+          "name": "CRUD 与游标",
+          "status": "full",
+          "note": "insert/update/delete/find/getMore"
+        },
+        {
+          "name": "聚合",
+          "status": "full",
+          "note": "14 个阶段；无 $lookup/$facet"
+        },
+        {
+          "name": "索引",
+          "status": "partial",
+          "note": "唯一/稀疏/TTL 元数据；不加速查询"
+        },
+        {
+          "name": "SCRAM-SHA-256",
+          "status": "full",
+          "note": "单用户"
+        },
+        {
+          "name": "事务/Change Streams",
+          "status": "none",
+          "note": "明确报错"
+        }
+      ],
+      "gaps": [
+        "多文档事务",
+        "Change Streams",
+        "$lookup/$graphLookup/$facet",
+        "text/2dsphere 索引",
+        "TTL 后台删除"
+      ]
+    },
+    {
+      "name": "es",
+      "label": "Elasticsearch",
+      "status": "full",
+      "summary": "52 个路由、16 类 query、8 种聚合、bulk；单节点子集。",
+      "tests": 402,
+      "parity": 26,
+      "capabilities": [
+        {
+          "name": "索引/文档 CRUD",
+          "status": "full",
+          "note": "自动建索引、_bulk、_mget"
+        },
+        {
+          "name": "检索",
+          "status": "full",
+          "note": "match/term/bool/range/prefix 等"
+        },
+        {
+          "name": "聚合",
+          "status": "partial",
+          "note": "terms/stats/avg/min/max/sum/value_count/cardinality"
+        },
+        {
+          "name": "分片/副本",
+          "status": "none",
+          "note": "单节点，health 为 yellow"
+        },
+        {
+          "name": "scroll/PIT/nested/geo",
+          "status": "none",
+          "note": "明确报错"
+        }
+      ],
+      "gaps": [
+        "scroll/search_after/PIT",
+        "nested/geo/suggest",
+        "script 更新",
+        "别名/鉴权",
+        "副本分片"
+      ]
+    },
+    {
+      "name": "neo4j",
+      "label": "Neo4j",
+      "status": "full",
+      "summary": "Bolt 5.0 + Cypher 子集；无查询计划器，变长最多 10 跳。",
+      "tests": 768,
+      "parity": 36,
+      "capabilities": [
+        {
+          "name": "MATCH/CREATE/MERGE/SET/DELETE",
+          "status": "full",
+          "note": "多标签、方向、变长关系"
+        },
+        {
+          "name": "聚合/函数/过程",
+          "status": "full",
+          "note": "count/sum/collect、db.labels 等"
+        },
+        {
+          "name": "事务与游标",
+          "status": "full",
+          "note": "BEGIN/COMMIT/ROLLBACK、fetch_size"
+        },
+        {
+          "name": "Bolt 5.1+/多库/集群",
+          "status": "none",
+          "note": "只 Bolt 5.0 单库"
+        },
+        {
+          "name": "LOAD CSV / CALL {} / apoc",
+          "status": "none",
+          "note": "明确报错"
+        }
+      ],
+      "gaps": [
+        "Bolt 5.1+",
+        "多库/集群",
+        "LOAD CSV",
+        "CALL {} 子查询",
+        "SHOW/EXPLAIN/PROFILE",
+        "apoc"
+      ]
+    },
+    {
+      "name": "pgwire",
+      "label": "PostgreSQL (pgwire)",
+      "status": "full",
+      "summary": "PostgreSQL 3.0 wire、单文件 SQLite、单库映射；表/行浏览与只读 SQL。",
+      "tests": 71,
+      "parity": 32,
+      "capabilities": [
+        {
+          "name": "PostgreSQL wire 3.0",
+          "status": "full",
+          "note": "启动/简单查询/扩展查询"
+        },
+        {
+          "name": "表与行浏览",
+          "status": "full",
+          "note": "控制台直接读 SQLite 表"
+        },
+        {
+          "name": "只读 SQL",
+          "status": "full",
+          "note": "SELECT/PRAGMA/EXPLAIN；写语句拒绝"
+        },
+        {
+          "name": "DDL/DML",
+          "status": "partial",
+          "note": "由 pgwire 协议层决定；控制台只读"
+        }
+      ],
+      "gaps": [
+        "复杂 PostgreSQL 类型/扩展",
+        "多库/角色/权限",
+        "控制台写操作"
+      ]
+    },
+    {
+      "name": "mysql57",
+      "label": "MySQL 5.7",
+      "status": "partial",
+      "summary": "MySQL 5.7 协议：native 认证、文本查询、DDL、SHOW、information_schema、预处理语句；单库映射。",
+      "tests": 56,
+      "parity": 21,
+      "capabilities": [
+        {
+          "name": "握手与认证",
+          "status": "full",
+          "note": "默认 mysql_native_password；支持 AuthSwitch"
+        },
+        {
+          "name": "文本查询",
+          "status": "full",
+          "note": "SELECT/DML/DDL、LIMIT a,b、@@ 变量、常用函数"
+        },
+        {
+          "name": "元数据",
+          "status": "full",
+          "note": "SHOW / DESCRIBE / information_schema（TABLES/COLUMNS/STATISTICS 等）"
+        },
+        {
+          "name": "预处理语句",
+          "status": "partial",
+          "note": "COM_STMT_PREPARE/EXECUTE/CLOSE/RESET，二进制结果行"
+        },
+        {
+          "name": "事务",
+          "status": "full",
+          "note": "autocommit / BEGIN / COMMIT / ROLLBACK；DDL 隐式提交"
+        },
+        {
+          "name": "复制 / SSL / 存储过程",
+          "status": "none",
+          "note": "明确不支持；单写者、单进程"
+        }
+      ],
+      "gaps": [
+        "SSL/TLS",
+        "复制与集群",
+        "存储过程/事件/部分触发器",
+        "服务器端游标与多结果集",
+        "CTE / 窗口函数（5.7 不支持，模拟层暂未按版本拦截）"
+      ]
+    },
+    {
+      "name": "mysql80",
+      "label": "MySQL 8.0",
+      "status": "partial",
+      "summary": "MySQL 8.0 协议：caching_sha2 认证、文本查询、DDL、SHOW、information_schema、预处理语句；单库映射。",
+      "tests": 56,
+      "parity": 21,
+      "capabilities": [
+        {
+          "name": "握手与认证",
+          "status": "full",
+          "note": "默认 caching_sha2_password（fast-auth）；支持 AuthSwitch"
+        },
+        {
+          "name": "文本查询",
+          "status": "full",
+          "note": "SELECT/DML/DDL、LIMIT a,b、@@ 变量、常用函数"
+        },
+        {
+          "name": "元数据",
+          "status": "full",
+          "note": "SHOW / DESCRIBE / information_schema（TABLES/COLUMNS/STATISTICS 等）"
+        },
+        {
+          "name": "预处理语句",
+          "status": "partial",
+          "note": "COM_STMT_PREPARE/EXECUTE/CLOSE/RESET，二进制结果行"
+        },
+        {
+          "name": "事务",
+          "status": "full",
+          "note": "autocommit / BEGIN / COMMIT / ROLLBACK；DDL 隐式提交"
+        },
+        {
+          "name": "复制 / SSL / 存储过程",
+          "status": "none",
+          "note": "明确不支持；单写者、单进程"
+        }
+      ],
+      "gaps": [
+        "SSL/TLS",
+        "复制与集群",
+        "存储过程/事件/部分触发器",
+        "服务器端游标与多结果集",
+        "`DEFAULT_GENERATED` 等 8.0 展示字段未模拟"
+      ]
+    },
+    {
+      "name": "vector",
+      "label": "Qdrant",
+      "status": "full",
+      "summary": "Qdrant 1.20 REST 子集、collection/点/相似检索；单文件暴力向量检索。",
+      "tests": 66,
+      "parity": 25,
+      "capabilities": [
+        {
+          "name": "collection 管理",
+          "status": "full",
+          "note": "创建/列表/删除/配置"
+        },
+        {
+          "name": "点 CRUD",
+          "status": "full",
+          "note": "upsert/get/delete/scroll"
+        },
+        {
+          "name": "相似检索",
+          "status": "full",
+          "note": "余弦/点积/欧氏距离，暴力扫描"
+        },
+        {
+          "name": "控制台",
+          "status": "full",
+          "note": "collection/点预览/向量检索"
+        }
+      ],
+      "gaps": [
+        "HNSW 索引/量化",
+        "分片/副本/集群",
+        "payload 索引 API",
+        "命名/稀疏向量、Manhattan",
+        "无向量 collection",
+        "nested/geo/is_empty 等过滤"
+      ]
+    },
+    {
+      "name": "mqtt",
+      "label": "MQTT",
+      "status": "full",
+      "summary": "MQTT 3.1.1 broker、会话/订阅/QoS 0-1/retained；单文件 SQLite。",
+      "tests": 78,
+      "parity": 23,
+      "capabilities": [
+        {
+          "name": "连接与会话",
+          "status": "full",
+          "note": "CONNECT/clean session/keepalive"
+        },
+        {
+          "name": "发布/订阅",
+          "status": "full",
+          "note": "QoS 0/1、通配符订阅"
+        },
+        {
+          "name": "retained 消息",
+          "status": "full",
+          "note": "控制台可查看/发布测试"
+        },
+        {
+          "name": "控制台",
+          "status": "full",
+          "note": "在线会话/订阅/retained/发布"
+        }
+      ],
+      "gaps": [
+        "QoS 2",
+        "TLS/鉴权",
+        "集群/桥接",
+        "遗嘱消息高级语义"
+      ]
+    },
+    {
+      "name": "s3",
+      "label": "S3 / MinIO",
+      "status": "full",
+      "summary": "SigV4、桶/对象/列举/批量/分片；25 个操作，单机单写者。",
+      "tests": 477,
+      "parity": 38,
+      "capabilities": [
+        {
+          "name": "桶与对象 CRUD",
+          "status": "full",
+          "note": "Put/Get/Head/Delete/Copy"
+        },
+        {
+          "name": "列举与批量删除",
+          "status": "full",
+          "note": "V1/V2、delimiter、≤1000 批量"
+        },
+        {
+          "name": "分片上传",
+          "status": "full",
+          "note": "Create/Upload/Complete/Abort/List"
+        },
+        {
+          "name": "SigV4 与预签名",
+          "status": "full",
+          "note": "头认证 + URL；单组固定 AK/SK"
+        },
+        {
+          "name": "多版本/ACL/策略/生命周期",
+          "status": "none",
+          "note": "501 或仅 owner"
+        },
+        {
+          "name": "Web 控制台",
+          "status": "full",
+          "note": "桶/对象/上传/预览/删除；见 ui/"
+        }
+      ],
+      "gaps": [
+        "对象多版本与删除标记",
+        "真实 ACL/桶策略",
+        "CORS/生命周期/通知/复制/加密",
+        "STS/SigV2",
+        "虚拟主机寻址",
+        "多段 Range"
+      ]
+    },
+    {
+      "name": "kafka",
+      "label": "Kafka",
+      "status": "full",
+      "summary": "21 个 API、Kafka 2.3 级协议、消费组与 offset；单 broker。",
+      "tests": 173,
+      "parity": 24,
+      "capabilities": [
+        {
+          "name": "生产/消费/Fetch",
+          "status": "full",
+          "note": "长轮询、gzip、tombstone"
+        },
+        {
+          "name": "消费组与 offset",
+          "status": "full",
+          "note": "Join/Sync/Heartbeat/Commit/Fetch"
+        },
+        {
+          "name": "topic 管理",
+          "status": "full",
+          "note": "Create/Delete/Partitions/DeleteRecords"
+        },
+        {
+          "name": "多副本/事务/幂等",
+          "status": "none",
+          "note": "单 broker；精确一次未实现"
+        },
+        {
+          "name": "SASL/TLS/ACL",
+          "status": "none",
+          "note": "未实现"
+        }
+      ],
+      "gaps": [
+        "多副本/ISR/选主",
+        "事务与精确一次",
+        "幂等去重",
+        "日志压实",
+        "SASL/TLS/ACL",
+        "增量 Fetch",
+        "snappy/lz4/zstd"
+      ]
+    },
+    {
+      "name": "nacos",
+      "label": "Nacos",
+      "status": "partial",
+      "summary": "单节点注册中心 + 配置中心（v1 HTTP OpenAPI）；gRPC/集群/鉴权未实现。",
+      "tests": 56,
+      "parity": 20,
+      "capabilities": [
+        {
+          "name": "服务注册与发现",
+          "status": "full",
+          "note": "服务/实例 CRUD、集群、元数据、分类目录"
+        },
+        {
+          "name": "实例心跳与健康",
+          "status": "full",
+          "note": "5s/15s/30s 默认；临时/持久实例"
+        },
+        {
+          "name": "保护阈值",
+          "status": "partial",
+          "note": "按文档语义实现；真实 2.5.5 本次未触发"
+        },
+        {
+          "name": "配置发布/读取/历史",
+          "status": "full",
+          "note": "MD5、类型、应用、历史 I/U/D"
+        },
+        {
+          "name": "配置长轮询",
+          "status": "full",
+          "note": "v1 listener；默认最短 10s"
+        },
+        {
+          "name": "命名空间",
+          "status": "full",
+          "note": "public + 自定义；隔离服务/配置"
+        },
+        {
+          "name": "gRPC / 集群 / 鉴权",
+          "status": "none",
+          "note": "Nacos 2.x 客户端默认 gRPC，本实现只 HTTP"
+        },
+        {
+          "name": "Web 控制台",
+          "status": "full",
+          "note": "服务/实例/配置/历史/命名空间；见 ui/nacos"
+        }
+      ],
+      "gaps": [
+        "gRPC 9848",
+        "集群/Raft/多副本",
+        "鉴权",
+        "灰度/beta",
+        "加密配置",
+        "导入导出",
+        "推送轨迹"
+      ]
+    },
+    {
+      "name": "ui",
+      "label": "Web 控制台",
+      "status": "full",
+      "summary": "ui/ 单页应用：离线 Lucide 图标、10 个中间件控制台、概览、性能监控、设置页、能力覆盖页。",
+      "tests": 52,
+      "parity": 0,
+      "capabilities": [
+        {
+          "name": "单页应用骨架",
+          "status": "full",
+          "note": "hash 路由、深浅色、响应式、侧栏折叠、无构建步骤"
+        },
+        {
+          "name": "设置与服务管理",
+          "status": "full",
+          "note": "启停、改端口、自启动、bind/data/log；原子写回 config.jsonc"
+        },
+        {
+          "name": "性能监控",
+          "status": "full",
+          "note": "进程 RSS/CPU/线程、各服务连接/请求/速率/运行时长、数据文件 + WAL"
+        },
+        {
+          "name": "示例数据（试跑）",
+          "status": "full",
+          "note": "10 个中间件统一载入/清空，固定命名，只清示例数据"
+        },
+        {
+          "name": "Redis",
+          "status": "full",
+          "note": "逻辑库/键空间/类型化值/TTL"
+        },
+        {
+          "name": "MongoDB",
+          "status": "full",
+          "note": "库/集合/文档 JSON 查询与增删改、文档分页"
+        },
+        {
+          "name": "Elasticsearch",
+          "status": "full",
+          "note": "索引/文档分页/q 检索/DSL；健康度按 _cluster/health 计算，支持一键 0 副本"
+        },
+        {
+          "name": "Neo4j",
+          "status": "full",
+          "note": "标签/节点属性/Cypher；表格与力导向图谱双视图"
+        },
+        {
+          "name": "S3 对象浏览器",
+          "status": "full",
+          "note": "桶/目录/对象、拖拽上传、预览、批量删除"
+        },
+        {
+          "name": "Kafka",
+          "status": "full",
+          "note": "topic/分区/消息读取与生产"
+        },
+        {
+          "name": "Nacos",
+          "status": "full",
+          "note": "服务/实例/心跳/配置/历史/命名空间"
+        },
+        {
+          "name": "离线图标",
+          "status": "full",
+          "note": "ui/assets/icons.js 内置 Lucide 子集，无 CDN"
+        }
+      ],
+      "gaps": [
+        "列表深链/排序/批量操作",
+        "文档与配置导入导出",
+        "键盘导航与弹窗焦点管理",
+        "对象重命名/复制",
+        "Nacos gRPC 客户端"
+      ]
+    }
+  ]
+}
