@@ -295,3 +295,7 @@ python -m tests.realenv.run_compare --json realenv/compare.json
 ***
 
 如果你也曾为了跑通一个 demo 在本机开一排容器——这个项目就是为你写的。
+
+## 6. 许可
+
+[MIT License](LICENSE)。
