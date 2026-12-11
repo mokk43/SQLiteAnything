@@ -163,6 +163,50 @@ capability flags、字符集、状态位、认证插件名。声明开启的能�
 | `information_schema` 精确列 | 部分列返回 `NULL`/空串；`COLUMN_TYPE` 来自建表声明 |
 | 并发写 | SQLite 单写者，并发写可能 `database is locked`（有 5s busy_timeout） |
 
+### 5.1 被拒绝的 SQLite 专有操作
+
+语句最终交给 SQLite 执行，而 SQLite 有一批真实 MySQL 客户端不会发、却能碰文件系统的
+专有能力。下面这些在**每条客户端连接**上一律拒绝（含重连、文本协议、预处理
+`COM_STMT_PREPARE/EXECUTE`、`COM_FIELD_LIST`、多语句），回 `1227`（SQLSTATE
+`42000`，`Access denied; SQLite filesystem/extension operation is not allowed`）；
+被拒绝的语句不执行，连接保持可用，事务（含 `START TRANSACTION` / `autocommit=0`）
+状态不变（空闲时被拒绝不会顺手开出事务；事务里被拒绝的语句，包括 DDL，不会隐式提交
+已写入但未提交的内容）：
+
+| 被拒绝 | 原因 |
+|---|---|
+| `ATTACH [DATABASE]`、`DETACH [DATABASE]` | 把同级服务库或其它项目的库挂进来读写；摘掉服务自己的 `information_schema` |
+| `VACUUM INTO` | 把整库写到任意路径 |
+| `PRAGMA temp_store_directory` / `data_store_directory` / `lock_proxy_file` | 改临时文件、锁文件目录 |
+| `PRAGMA writable_schema` | 直接改 schema 表 |
+| 带参数的 `PRAGMA journal_mode = ...` | 切换日志/WAL 文件 |
+| 函数 `load_extension`、`fts3_tokenizer`；带文件扩展的构建里的 `readfile` / `writefile` / `edit` | 加载代码、读写任意文件；扩展加载本身也保持关闭 |
+
+错误码与真实 MySQL **有意不同**：真实服务器把 `ATTACH` / `DETACH` / `VACUUM INTO` /
+`PRAGMA` 当语法错误（`1064`）、`load_extension` 当函数不存在（`1305`）；模拟层识别出
+这些 SQLite 专有写法后给 `1227`。两边都拒绝、连接都照常可用，这一点由
+`tests/realenv/test_mysql.py` 的 `test_sqlite_only_statements_are_rejected_on_both_targets`
+对拍，`tests/e2e/test_sql_filesystem_isolation.py` 用 PyMySQL 做进程外验证。
+
+`URI` 文件名、相对路径、大小写、注释、空白、前导 `;`、表达式拼出来的路径都绕不过：
+语句层按 SQLite 自己的词法检查首关键字，授权器（`sqlite3_set_authorizer`）再在
+编译期拦一遍，连视图、触发器、预处理参数里藏的调用也一并覆盖。连接一建好就先上护栏，
+再读库里存的任何东西（刷新 `information_schema`、控制台总览/预览也一样），所以库里
+预先埋的视图/触发器不会在护栏生效前被求值。`VACUUM`（不带 `INTO`）内部要 `ATTACH` 一个
+私有临时库，授权器只在语句层确认是原位 `VACUUM` 的那一次执行里放行这一种 `ATTACH`，
+执行完立刻收回。
+
+仍可用：`PRAGMA table_info / index_list / index_info / database_list` 等只读自省、
+不带参数的 `PRAGMA journal_mode`、`VACUUM`（不带 `INTO`）、`ANALYZE` / `OPTIMIZE TABLE`、
+`information_schema`、`SHOW`、全部正常的 DDL/DML。`LOAD DATA`、`SELECT ... INTO OUTFILE`、
+`LOAD_FILE()` 本来就不支持（`1064` / `1305`）。
+
+**边界**：这是**项目数据隔离**，不是**操作系统级安全隔离**，也不是通用 SQL 沙箱。
+目的是让本机可信应用误发 SQLite 专有语句时，不会顺手读写同一项目里的其它服务库、
+其它项目的库，或在任意路径创建文件。以下不在防护范围：同一 OS 用户下的恶意进程
+（它可以直接读写这些 `.db` 文件）、不可信的多租户、拒绝服务（大查询、长事务、
+`PRAGMA` 调优类语句）。规则的唯一来源是 `server/sqlguard.py`。
+
 ## 6. 技术架构
 
 ```text
@@ -170,6 +214,7 @@ TCP :3306（mysql80） / :3307（mysql57）
   └─ MySQLHandler（core.py）        握手/认证/命令循环/预处理
        ├─ wire.py                    包、lenenc、OK/ERR/EOF、列定义、二进制行
        ├─ auth.py                    native / caching_sha2 scramble
+       ├─ ../sqlguard.py             客户端连接的文件系统护栏（见 5.1，与 pgwire 共用）
        └─ sql.py                     MySQL 方言 → SQLite；Session = 一条 sqlite3 连接
             ├─ _segments / _mask_strings   字符串与注释保护
             ├─ translate                 LIMIT a,b、@@变量、函数、ON DUPLICATE
@@ -203,7 +248,7 @@ MySQL 的“库”是逻辑概念：`CREATE DATABASE` / `USE` 不改文件，所
 ## 8. 测试
 
 ```bash
-python -m unittest discover -s tests/mysql -t .   # 协议/认证/DDL/SHOW/事务/预处理
+python -m unittest discover -s tests/mysql -t .   # 协议/认证/DDL/SHOW/事务/预处理/文件系统隔离
 python -m unittest tests.e2e.test_mysql           # PyMySQL 端到端（5.7 + 8.0）
 python -m tests.realenv.run_compare --targets sim,real --only mysql   # 真实 5.7/8.0 对拍
 ```

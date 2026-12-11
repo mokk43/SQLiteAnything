@@ -180,8 +180,8 @@
       "label": "PostgreSQL (pgwire)",
       "status": "full",
       "summary": "PostgreSQL 3.0 wire、单文件 SQLite、单库映射；表/行浏览与只读 SQL。",
-      "tests": 71,
-      "parity": 32,
+      "tests": 88,
+      "parity": 33,
       "capabilities": [
         {
           "name": "PostgreSQL wire 3.0",
@@ -215,8 +215,8 @@
       "label": "MySQL 5.7",
       "status": "partial",
       "summary": "MySQL 5.7 协议：native 认证、文本查询、DDL、SHOW、information_schema、预处理语句；单库映射。",
-      "tests": 56,
-      "parity": 21,
+      "tests": 90,
+      "parity": 22,
       "capabilities": [
         {
           "name": "握手与认证",
@@ -262,8 +262,8 @@
       "label": "MySQL 8.0",
       "status": "partial",
       "summary": "MySQL 8.0 协议：caching_sha2 认证、文本查询、DDL、SHOW、information_schema、预处理语句；单库映射。",
-      "tests": 56,
-      "parity": 21,
+      "tests": 90,
+      "parity": 22,
       "capabilities": [
         {
           "name": "握手与认证",

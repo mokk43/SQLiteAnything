@@ -15,6 +15,7 @@ import os
 import sqlite3
 import time
 
+from .. import sqlguard
 from ..pgwire.sql import first_keyword, split_statements
 from ..pgwire.wire import VERSION_TEXT
 from ..s3.http import HttpResponse, Request
@@ -64,7 +65,10 @@ def _open(middleware, *, must_exist: bool = True) -> sqlite3.Connection:
             f"pgwire 数据文件不存在：{path}",
             status=404, code="NotFound")
     try:
-        return sqlite3.connect(path, isolation_level=None)
+        conn = sqlguard.connect(path, isolation_level=None)
+        # 控制台读到的库里可能存着视图/触发器：所有读写都在文件系统护栏之下
+        sqlguard.arm(conn)
+        return conn
     except sqlite3.Error as exc:
         raise ApiError(f"打开 pgwire 数据文件失败：{exc}", status=500,
                        code="DatabaseError") from None

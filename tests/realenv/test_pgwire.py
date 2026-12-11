@@ -13,6 +13,8 @@ from __future__ import annotations
 import datetime
 import decimal
 import importlib.util
+import os
+import tempfile
 import unittest
 import uuid
 
@@ -672,6 +674,38 @@ class PgUnsupportedSurfaceGap(_PgParityBase):
                 conn.commit()
         finally:
             self.cleanup(schema)
+
+
+class PgSqliteOnlySurfaceParity(_PgParityBase):
+    """SQLite 专有的文件系统语句：两边都拒绝，只是错误码有意不同。
+
+    真实 PostgreSQL 当语法错误 / 函数不存在（42601 / 42883）；模拟层识别后给
+    42501（PRAGMA 在更早的分类阶段给 0A000），见 ``docs/pgwire.md`` 5.4。
+    """
+
+    def test_g02_statements_rejected_and_connection_recovers(self):
+        out = os.path.join(tempfile.gettempdir(), f"{self.prefix}_out.db")
+        statements = (
+            (f"attach database '{out}' as sib", "42501"),
+            ("detach database sib", "42501"),
+            (f"vacuum into '{out}'", "42501"),
+            ("select load_extension('/nonexistent/ext')", "42501"),
+            ("pragma journal_mode = delete", "0A000"),
+        )
+        with self.connect() as conn:
+            for sql, sim_code in statements:
+                with self.subTest(sql=sql):
+                    with self.assertRaises(psycopg.Error) as ctx:
+                        conn.execute(sql)
+                    conn.rollback()
+                    if self.is_real:
+                        self.assertIn(ctx.exception.sqlstate, {"42601", "42883"},
+                                      f"{sql!r}: {ctx.exception}")
+                    else:
+                        self.assertEqual(ctx.exception.sqlstate, sim_code,
+                                         f"{sql!r}: {ctx.exception}")
+            self.assertEqual(conn.execute("select 1").fetchone(), (1,))
+        self.assertFalse(os.path.exists(out), f"{out} 不应被创建")
 
 
 if __name__ == "__main__":

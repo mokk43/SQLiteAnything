@@ -13,6 +13,7 @@
 from __future__ import annotations
 
 import datetime
+import os
 import tempfile
 import unittest
 from decimal import Decimal
@@ -429,6 +430,37 @@ class _MySQLParity(ParityCase):
                 cursor.execute(f"DROP TABLE `{table}`")
         finally:
             conn.close()
+
+    def test_sqlite_only_statements_are_rejected_on_both_targets(self) -> None:
+        """SQLite 专有的文件系统语句两边都拒绝，连接照常可用，也不会产出文件。
+
+        错误码是有意不同的差异：真实 MySQL 把它们当语法错误 / 函数不存在
+        （1064 / 1305），模拟层识别出来后给权限错误（1227，SQLSTATE 42000），
+        见 ``docs/mysql.md`` 「SQL 文件系统隔离」。
+        """
+        out = os.path.join(tempfile.gettempdir(), f"{self.prefix}_out.db")
+        statements = (
+            f"ATTACH DATABASE '{out}' AS sib",
+            "DETACH DATABASE sib",
+            f"VACUUM INTO '{out}'",
+            "PRAGMA journal_mode = DELETE",
+            "SELECT load_extension('/nonexistent/ext')",
+        )
+        expected = {1064, 1305} if self.is_real else {1227}
+        conn = self.connect()
+        try:
+            with conn.cursor() as cursor:
+                for sql in statements:
+                    with self.subTest(sql=sql):
+                        with self.assertRaises(pymysql.MySQLError) as caught:
+                            cursor.execute(sql)
+                        self.assertIn(caught.exception.args[0], expected,
+                                      f"{sql!r}: {caught.exception}")
+                cursor.execute("SELECT 1")
+                self.assertEqual(cursor.fetchone()[0], 1)
+        finally:
+            conn.close()
+        self.assertFalse(os.path.exists(out), f"{out} 不应被创建")
 
 
 class MySQL57Parity(_MySQLParity):
