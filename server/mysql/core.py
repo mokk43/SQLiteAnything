@@ -42,6 +42,23 @@ VERSIONS = {
 }
 
 
+def _decode_sql(data: bytes) -> str:
+    """COM_QUERY / COM_STMT_PREPARE 的 SQL 文本按 UTF-8 严格解码。
+
+    用替换字符兜底会把字面量里的非法字节静默改掉、存进库里，所以和 MySQL
+    （utf8mb4 连接）一样报 1366；二进制数据走预处理参数。
+    """
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        bad = data[exc.start:exc.start + 8].hex().upper()
+        raise MySQLError(
+            wire.ER_TRUNCATED_WRONG_VALUE_FOR_FIELD,
+            f"Incorrect string value: '\\x{bad}'（SQL 文本不是合法的 UTF-8，"
+            "二进制数据请用预处理语句参数）", "HY000") from None
+    return text.strip().rstrip("\x00")
+
+
 def _default_data_dir() -> str:
     return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
         os.path.abspath(__file__)))), "data")
@@ -347,7 +364,7 @@ class MySQLHandler(Handler):
 
     def _handle_query(self, data: bytes) -> None:
         assert self.session is not None
-        sql = data.decode("utf-8", "replace").strip().rstrip("\x00")
+        sql = _decode_sql(data)
         if not sql:
             self._ok()
             return
@@ -431,7 +448,7 @@ class MySQLHandler(Handler):
 
     def _handle_prepare(self, data: bytes) -> None:
         assert self.session is not None
-        sql = data.decode("utf-8", "replace").strip().rstrip("\x00")
+        sql = _decode_sql(data)
         params = param_count(sql)
         statement_id = next(self._statement_ids)
         self.prepared[statement_id] = Prepared(statement_id, sql, params)

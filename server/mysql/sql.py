@@ -81,12 +81,78 @@ class Result:
 # ---------------------------------------------------------------------------
 
 
+def _quoted_end(text: str, start: int) -> int:
+    """``text[start]`` 是引号时，返回该引用片段结束后的下标（没闭合就到末尾）。
+
+    ``'`` / ``"`` 是 MySQL 字符串：反斜杠转义下一个字符，引号倍写表示引号本身；
+    反引号是标识符：只认倍写。``sql_mode`` 的 ``ANSI_QUOTES`` /
+    ``NO_BACKSLASH_ESCAPES`` 不支持（``SET`` 时拒绝），所以这里不看会话状态。
+    """
+    quote = text[start]
+    backslash_escapes = quote != "`"
+    length = len(text)
+    index = start + 1
+    while index < length:
+        char = text[index]
+        if backslash_escapes and char == "\\":
+            index += 2
+        elif char == quote:
+            if text[index + 1:index + 2] == quote:
+                index += 2
+            else:
+                return index + 1
+        else:
+            index += 1
+    return length
+
+
+_ESCAPES = {"0": "\0", "b": "\b", "n": "\n", "r": "\r", "t": "\t",
+            "Z": "\x1a"}
+
+
+def _decode_string(raw: str) -> str:
+    """MySQL 字符串字面量（含引号）→ 字符串值。
+
+    支持 ``\\0 \\b \\n \\r \\t \\Z`` 与 ``\\\\``、``\\'``、``\\"``；``\\%`` / ``\\_``
+    保留反斜杠（MySQL 留给 LIKE）；其余 ``\\x`` 丢掉反斜杠；引号倍写还原成一个引号。
+    没闭合按 MySQL 的 1064 报错。
+    """
+    quote = raw[0]
+    length = len(raw)
+    out: list[str] = []
+    index = 1
+    while index < length:
+        char = raw[index]
+        if char == "\\" and index + 1 < length:
+            following = raw[index + 1]
+            if following in "%_":
+                out.append(char + following)
+            else:
+                out.append(_ESCAPES.get(following, following))
+            index += 2
+        elif char == quote:
+            if raw[index + 1:index + 2] == quote:
+                out.append(quote)
+                index += 2
+            elif index + 1 == length:
+                return "".join(out)
+            else:  # pragma: no cover - _segments 已按同一规则切好
+                break
+        else:
+            out.append(char)
+            index += 1
+    raise MySQLError(wire.ER_PARSE_ERROR,
+                     "You have an error in your SQL syntax; unterminated string literal",
+                     "42000")
+
+
 def _segments(sql: str) -> list[tuple[bool, str]]:
     """切成长度为 2 的 ``(是否代码, 文本)``；字符串/注释/反引号不参与改写。"""
     segments: list[tuple[bool, str]] = []
     buffer: list[str] = []
     index = 0
     length = len(sql)
+    in_executable = False
 
     def flush() -> None:
         if buffer:
@@ -95,36 +161,11 @@ def _segments(sql: str) -> list[tuple[bool, str]]:
 
     while index < length:
         char = sql[index]
-        if char in ("'", '"'):
+        if char in ("'", '"', "`"):
             flush()
-            quote = char
-            start = index
-            index += 1
-            while index < length:
-                if sql[index] == "\\" and quote == "'":
-                    index += 2
-                    continue
-                if sql[index] == quote:
-                    if index + 1 < length and sql[index + 1] == quote:
-                        index += 2
-                        continue
-                    index += 1
-                    break
-                index += 1
-            segments.append((False, sql[start:index]))
-        elif char == "`":
-            flush()
-            start = index
-            index += 1
-            while index < length:
-                if sql[index] == "`":
-                    if index + 1 < length and sql[index + 1] == "`":
-                        index += 2
-                        continue
-                    index += 1
-                    break
-                index += 1
-            segments.append((False, sql[start:index]))
+            end = _quoted_end(sql, index)
+            segments.append((False, sql[index:end]))
+            index = end
         elif char == "#":
             flush()
             end = sql.find("\n", index)
@@ -136,16 +177,21 @@ def _segments(sql: str) -> list[tuple[bool, str]]:
             index = length if end < 0 else end
         elif char == "/" and sql[index:index + 2] == "/*":
             flush()
-            end = sql.find("*/", index + 2)
-            body = sql[index:length if end < 0 else end + 2]
-            # MySQL 版本注释 ``/*!40101 SET ... */`` 里的内容是有效 SQL
-            if body.startswith("/*!"):
-                inner = body[3:]
-                inner = re.sub(r"^\d+", "", inner)
-                if inner.endswith("*/"):
-                    inner = inner[:-2]
-                segments.append((True, " " + inner + " "))
-            index = length if end < 0 else end + 2
+            if sql.startswith("/*!", index):
+                # MySQL 版本注释 ``/*!40101 SET ... */`` 里的内容是有效 SQL：就地继续
+                # 切词，里面的字符串走同一套引号规则，直到 ``*/``。
+                buffer.append(" ")
+                index += 3
+                while index < length and "0" <= sql[index] <= "9":
+                    index += 1
+                in_executable = True
+            else:
+                end = sql.find("*/", index + 2)
+                index = length if end < 0 else end + 2
+        elif in_executable and char == "*" and sql[index:index + 2] == "*/":
+            buffer.append(" ")
+            index += 2
+            in_executable = False
         else:
             buffer.append(char)
             index += 1
@@ -160,10 +206,26 @@ def _rewrite(sql: str, func) -> str:
 
 
 def strip_comments(sql: str) -> str:
-    """去掉注释（保留 MySQL 版本注释里的 SQL），压缩空白。"""
-    text = "".join(part if is_code else (part if part.startswith(("'", '"', "`")) else " ")
-                   for is_code, part in _segments(sql))
-    return re.sub(r"\s+", " ", text).strip()
+    """去掉注释（保留 MySQL 版本注释里的 SQL），压缩代码段的空白。
+
+    字符串和反引号标识符原样保留，里面的空白是值的一部分。
+    """
+    pieces: list[str] = []
+    code: list[str] = []
+
+    def flush() -> None:
+        if code:
+            pieces.append(re.sub(r"\s+", " ", "".join(code)))
+            code.clear()
+
+    for is_code, part in _segments(sql):
+        if is_code:
+            code.append(part)
+        else:
+            flush()
+            pieces.append(part)
+    flush()
+    return "".join(pieces).strip()
 
 
 def first_keyword(sql: str) -> str:
@@ -345,21 +407,9 @@ def _split_top(text: str, separator: str = ",") -> list[str]:
     while index < length:
         char = text[index]
         if char in ("'", '"', "`"):
-            quote = char
-            start = index
-            index += 1
-            while index < length:
-                if text[index] == "\\" and quote == "'":
-                    index += 2
-                    continue
-                if text[index] == quote:
-                    if index + 1 < length and text[index + 1] == quote:
-                        index += 2
-                        continue
-                    index += 1
-                    break
-                index += 1
-            buffer.append(text[start:index])
+            end = _quoted_end(text, index)
+            buffer.append(text[index:end])
+            index = end
             continue
         if char == "(":
             depth += 1
@@ -430,8 +480,16 @@ _SYSTEM_VARIABLES = {
 }
 
 
-def _literal(value) -> str:
-    """把 Python 值编成 SQL 字面量。"""
+#: 会改变引号含义的 ``sql_mode``：解析层固定按默认模式，所以拒绝而不是静默忽略。
+#: 只匹配系统变量 ``sql_mode``（``sql_mode`` / ``@@[session.]sql_mode`` / ``SESSION sql_mode``），
+#: 不含用户变量 ``@sql_mode``。
+_SQL_MODE_KEY_RE = re.compile(
+    r"(?i)^(?:@@)?(?:(?:SESSION|GLOBAL|LOCAL|PERSIST|PERSIST_ONLY)(?:\.|\s+))?sql_mode$")
+_UNSUPPORTED_SQL_MODE_RE = re.compile(r"(?i)\b(?:NO_BACKSLASH_ESCAPES|ANSI_QUOTES|ANSI)\b")
+
+
+def _mysql_literal(value) -> str:
+    """把 Python 值编成 **MySQL** 字面量（预处理参数代入用，随后由 ``_decode_string`` 解回）。"""
     if value is None:
         return "NULL"
     if isinstance(value, bool):
@@ -440,8 +498,41 @@ def _literal(value) -> str:
         return repr(value)
     if isinstance(value, (bytes, bytearray, memoryview)):
         return "X'" + bytes(value).hex() + "'"
-    text = str(value).replace("\\", "\\\\").replace("'", "''")
+    text = (str(value).replace("\\", "\\\\").replace("'", "''")
+            .replace("\0", "\\0"))
     return "'" + text + "'"
+
+
+def _sqlite_literal(text: str) -> str:
+    """字符串值 → **SQLite** 字面量：只有 ``''`` 一种转义，反斜杠就是反斜杠。
+
+    SQL 文本里不能带 NUL，含 NUL 的值整体编成 ``(CAST(X'<UTF-8 十六进制>' AS TEXT))``：
+    表达式深度恒定（不随 NUL 个数增长），也是常量，``ALTER ... ADD COLUMN`` 的
+    ``DEFAULT`` 可以用。
+    """
+    if "\0" in text:
+        return "(CAST(X'" + text.encode("utf-8").hex() + "' AS TEXT))"
+    return "'" + text.replace("'", "''") + "'"
+
+
+_SQLITE_NUL_DEFAULT_RE = re.compile(r"(?is)^CAST\(X'([0-9a-f]*)'\s+AS\s+TEXT\)$")
+_SQLITE_STRING_RE = re.compile(r"(?s)^'((?:[^']|'')*)'$")
+
+
+def _mysql_default(expression: str) -> str:
+    """SQLite 里存的 ``DEFAULT`` 表达式 → 可回放的 MySQL SQL。
+
+    字符串默认值按 MySQL 规则重新转义（SQLite 里 ``'x\\r'`` 的反斜杠只是反斜杠，
+    原样输出会被 MySQL 解成回车）；数字、``CURRENT_TIMESTAMP`` 等原样返回。
+    """
+    text = expression.strip()
+    match = _SQLITE_NUL_DEFAULT_RE.match(text)
+    if match:
+        return _mysql_literal(bytes.fromhex(match.group(1)).decode("utf-8"))
+    match = _SQLITE_STRING_RE.match(text)
+    if match:
+        return _mysql_literal(match.group(1).replace("''", "'"))
+    return text
 
 
 def _like(pattern: str) -> re.Pattern:
@@ -597,7 +688,7 @@ class Session:
                     "INSERT INTO information_schema.COLUMNS VALUES("
                     "?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                     ("def", db, table, str(name), int(cid) + 1,
-                     None if default is None else str(default),
+                     None if default is None else _mysql_default(str(default)),
                      "NO" if int(notnull or 0) or is_pk else "YES",
                      data_type, None, None, None, None, None,
                      "utf8mb4", "utf8mb4_general_ci",
@@ -745,7 +836,17 @@ class Session:
                 continue
             key, value = item.split("=", 1)
             key = key.strip()
-            value = value.strip().strip("'\"")
+            if key.endswith(":"):  # ``SET x := v``
+                key = key[:-1].rstrip()
+            value = value.strip()
+            if value[:1] in ("'", '"') and _quoted_end(value, 0) == len(value):
+                value = _decode_string(value)
+            if _SQL_MODE_KEY_RE.match(key) and _UNSUPPORTED_SQL_MODE_RE.search(value):
+                raise MySQLError(
+                    wire.ER_WRONG_VALUE_FOR_VAR,
+                    f"Variable 'sql_mode' can't be set to the value of '{value}' "
+                    "(ANSI_QUOTES / NO_BACKSLASH_ESCAPES are not supported)",
+                    "42000")
             key = re.sub(r"^(?:@@)?(?:SESSION\.|GLOBAL\.|LOCAL\.)?", "",
                          key, flags=re.IGNORECASE)
             if key.lower() == "autocommit":
@@ -898,7 +999,8 @@ class Session:
             extra = "auto_increment" if auto and is_pk else ""
             rows.append([name, mysql_type,
                          "NO" if notnull or is_pk else "YES", key,
-                         None if default is None else str(default), extra])
+                         None if default is None else _mysql_default(str(default)),
+                         extra])
         return rows
 
     def _handle_describe(self, text: str) -> Result:
@@ -963,7 +1065,7 @@ class Session:
             parts = [f"  `{name}` {decl}",
                      "NOT NULL" if notnull or is_pk else "NULL"]
             if default is not None:
-                parts.append(f"DEFAULT {default}")
+                parts.append(f"DEFAULT {_mysql_default(str(default))}")
             if auto and is_pk:
                 parts.append("AUTO_INCREMENT")
             lines.append(" ".join(parts))
@@ -1018,7 +1120,8 @@ class Session:
         出现的列会保留原值，和 MySQL 一致（而不是 ``INSERT OR REPLACE`` 的
         整行覆盖）。
         """
-        masked, originals = _mask_strings(text)
+        literals = _Literals(text)
+        masked = literals.mask(text)
         match = _ON_DUP_PHRASE.search(masked)
         if not match:
             return None
@@ -1054,9 +1157,10 @@ class Session:
         if not assignments:
             return None
         target = ", ".join(_quote_ident(column) for column in conflict)
-        statement = (f"{head} ON CONFLICT ({target}) DO UPDATE SET "
-                     + ", ".join(assignments))
-        return _unmask(statement, originals)
+        # 冲突目标来自表结构，不在输入 SQL 里：只还原输入的两段，别让还原碰到它
+        # （列名恰好长得像占位符时会被当成字面量改掉）。
+        return (f"{literals.restore(head)} ON CONFLICT ({target}) DO UPDATE SET "
+                + literals.restore(", ".join(assignments)))
 
     def _execute_select(self, text: str) -> Result:
         self._begin_if_needed()
@@ -1181,41 +1285,57 @@ _ON_DUP_PHRASE = re.compile(r"(?is)\bON\s+DUPLICATE\s+KEY\s+UPDATE\b")
 _INSERT_IGNORE_RE = re.compile(r"(?is)^\s*INSERT\s+IGNORE\b")
 
 
-_STRING_TOKEN = "__SQLITESTR{}__"
+class _Literals:
+    """一条语句翻译期间的字符串值仓库。
+
+    字符串字面量先解码成值、换成占位符，函数改写只在占位符之间动手；最后
+    :meth:`restore` 一次扫描把占位符换成 SQLite 字面量。边界规则：
+
+    - 占位符前缀不出现在原始 SQL 里（忽略大小写），不会和标识符、反引号名撞车；
+    - 所有写进 SQL 的文本值（字面量、会话变量、``DATABASE()`` 之类）都先
+      :meth:`add` 成占位符，不会以裸文本混进去；
+    - 还原是单次 ``re.sub``，插入的值不会被再次扫描，值里长得像占位符也无妨。
+    """
+
+    def __init__(self, sql: str) -> None:
+        marker = "__SQLITESTR"
+        lowered = sql.lower()
+        while marker.lower() in lowered:
+            marker += "_"
+        self.marker = marker
+        #: 供改写用的正则片段：匹配一个占位符
+        self.token_re = re.escape(marker) + r"\d+__"
+        self._restore_re = re.compile(re.escape(marker) + r"(\d+)__")
+        self._values: list[str] = []
+
+    def add(self, value: str) -> str:
+        """登记一个字符串值，返回它的占位符。"""
+        self._values.append(value)
+        return f"{self.marker}{len(self._values) - 1}__"
+
+    def value(self, token: str) -> str:
+        """占位符 → 登记过的字符串值。"""
+        return self._values[int(token.strip()[len(self.marker):-2])]
+
+    def mask(self, sql: str) -> str:
+        """字符串字面量解码并换成占位符，让跨引号的函数改写也能匹配。"""
+        parts: list[str] = []
+        for is_code, part in _segments(sql):
+            if is_code or part.startswith("`"):
+                # 反引号是标识符，不是字符串：保留原名，否则 ``INSERT INTO `t``` 里的
+                # 表名会被换成占位符，UPSERT 找不到冲突目标。
+                parts.append(part)
+            else:
+                parts.append(self.add(_decode_string(part)))
+        return "".join(parts)
+
+    def restore(self, text: str) -> str:
+        """占位符 → SQLite 字面量，只扫一遍。"""
+        return self._restore_re.sub(
+            lambda match: _sqlite_literal(self._values[int(match.group(1))]), text)
 
 
-def _mask_strings(sql: str) -> tuple[str, list[str]]:
-    """把字符串/反引号段替换成占位符，让跨引号的函数改写也能匹配。"""
-    parts: list[str] = []
-    originals: list[str] = []
-    for is_code, part in _segments(sql):
-        if is_code or part.startswith("`"):
-            # 反引号是标识符，不是字符串：保留原名，否则 ``INSERT INTO `t``` 里的
-            # 表名会被换成占位符，UPSERT 找不到冲突目标。
-            parts.append(part)
-        else:
-            parts.append(_STRING_TOKEN.format(len(originals)))
-            originals.append(part)
-    return "".join(parts), originals
-
-
-def _unmask(text: str, originals: list[str]) -> str:
-    for index, original in enumerate(originals):
-        text = text.replace(_STRING_TOKEN.format(index), original)
-    return text
-
-
-def _token_text(token: str, originals: list[str]) -> str:
-    """把 ``__SQLITESTRn__`` 还原成原始字符串（含引号）。"""
-    match = re.fullmatch(r"__SQLITESTR(\d+)__", token.strip())
-    if match:
-        index = int(match.group(1))
-        if 0 <= index < len(originals):
-            return originals[index]
-    return token.strip()
-
-
-def _replace_variables(text: str, session: "Session") -> str:
+def _replace_variables(text: str, session: "Session", literals: _Literals) -> str:
     def replace(match: re.Match) -> str:
         name = match.group(1).lower()
         value = session.variables.get(name)
@@ -1227,36 +1347,35 @@ def _replace_variables(text: str, session: "Session") -> str:
             return "NULL"
         if re.fullmatch(r"-?\d+(\.\d+)?", str(value)):
             return str(value)
-        return _literal(str(value))
+        return literals.add(str(value))
 
     return re.sub(r"@@(?:session\.|global\.)?([A-Za-z_][A-Za-z0-9_.]*)",
                   replace, text)
 
 
-def _replace_functions(text: str, session: "Session",
-                       originals: list[str] | None = None) -> str:
-    originals = originals or []
+def _replace_functions(text: str, session: "Session", literals: _Literals) -> str:
     user = f"{session.user}@localhost"
     replacements = {
-        "database": lambda: _literal(session.database),
-        "schema": lambda: _literal(session.database),
-        "version": lambda: _literal(session.server_version),
-        "user": lambda: _literal(user),
-        "current_user": lambda: _literal(user),
-        "system_user": lambda: _literal(user),
-        "session_user": lambda: _literal(user),
+        "database": lambda: literals.add(session.database),
+        "schema": lambda: literals.add(session.database),
+        "version": lambda: literals.add(session.server_version),
+        "user": lambda: literals.add(user),
+        "current_user": lambda: literals.add(user),
+        "system_user": lambda: literals.add(user),
+        "session_user": lambda: literals.add(user),
         "connection_id": lambda: str(session.connection_id),
         "last_insert_id": lambda: str(session.last_insert_id),
     }
     for name, factory in replacements.items():
-        text = re.sub(rf"(?i)\b{name}\s*\(\s*\)", factory(), text)
+        text = re.sub(rf"(?i)\b{name}\s*\(\s*\)", lambda _match: factory(), text)
     text = re.sub(r"(?is)\b(NOW|CURRENT_TIMESTAMP|LOCALTIME|LOCALTIMESTAMP|"
                   r"UTC_TIMESTAMP)\s*\(\s*\)", "CURRENT_TIMESTAMP", text)
     text = re.sub(r"(?is)\bCURDATE\s*\(\s*\)", "CURRENT_DATE", text)
     text = re.sub(r"(?is)\bCURTIME\s*\(\s*\)", "CURRENT_TIME", text)
     text = re.sub(r"(?is)\bRAND\s*\(\s*\)",
                   "(abs(random()) / 9223372036854775807.0)", text)
-    text = re.sub(r"(?is)\bUUID\s*\(\s*\)", _literal(str(uuid.uuid4())), text)
+    text = re.sub(r"(?is)\bUUID\s*\(\s*\)",
+                  lambda _match: literals.add(str(uuid.uuid4())), text)
 
     def cast(match: re.Match) -> str:
         expr, target = match.group(1), match.group(2).upper()
@@ -1283,26 +1402,18 @@ def _replace_functions(text: str, session: "Session",
 
     def date_format(match: re.Match) -> str:
         expr = match.group(1)
-        raw = _token_text(match.group(2), originals).strip()
-        if raw[:1] in ("'", '"'):
-            raw = raw[1:-1]
-        fmt = (raw.replace("%i", "%M").replace("%s", "%S"))
-        return f"strftime({_literal(fmt)},{expr})"
+        fmt = literals.value(match.group(2)).replace("%i", "%M").replace("%s", "%S")
+        return f"strftime({literals.add(fmt)},{expr})"
 
-    text = re.sub(r"(?is)\bDATE_FORMAT\s*\(([^,]+),\s*"
-                  r"(__SQLITESTR\d+__|'(?:[^'\\]|\\.)*')\)",
+    text = re.sub(rf"(?is)\bDATE_FORMAT\s*\(([^,]+),\s*({literals.token_re})\)",
                   date_format, text)
 
     def group_concat(match: re.Match) -> str:
         expr = match.group(1)
-        raw = _token_text(match.group(2), originals).strip()
-        if raw[:1] in ("'", '"'):
-            raw = raw[1:-1]
-        return f"group_concat({expr},{_literal(raw)})"
+        return f"group_concat({expr},{match.group(2)})"
 
-    text = re.sub(r"(?is)\bGROUP_CONCAT\s*\(([^()]+?)\s+SEPARATOR\s+"
-                  r"(__SQLITESTR\d+__|'(?:[^'\\]|\\.)*')\)",
-                  group_concat, text)
+    text = re.sub(rf"(?is)\bGROUP_CONCAT\s*\(([^()]+?)\s+SEPARATOR\s+"
+                  rf"({literals.token_re})\)", group_concat, text)
 
     def concat(match: re.Match) -> str:
         args = _split_top(match.group(1))
@@ -1322,7 +1433,8 @@ def _replace_functions(text: str, session: "Session",
 
 
 def _normalize_sql(text: str, session: "Session") -> str:
-    masked, originals = _mask_strings(text)
+    literals = _Literals(text)
+    masked = literals.mask(text)
     masked = _LIMIT_RE.sub(
         lambda m: f"LIMIT {m.group(2)} OFFSET {m.group(1)}", masked)
     masked = _FOR_UPDATE_RE.sub("", masked)
@@ -1331,18 +1443,23 @@ def _normalize_sql(text: str, session: "Session") -> str:
         masked = re.sub(r"(?is)^\s*INSERT\b", "INSERT OR REPLACE", masked)
         masked = _ON_DUP_RE.sub("", masked)
     masked = _INSERT_IGNORE_RE.sub("INSERT OR IGNORE", masked)
-    masked = _replace_variables(masked, session)
-    masked = _replace_functions(masked, session, originals)
-    return _unmask(masked, originals)
+    masked = _replace_variables(masked, session, literals)
+    masked = _replace_functions(masked, session, literals)
+    return literals.restore(masked)
 
 
 def translate(sql: str, session: "Session") -> str:
-    """查询/写入语句翻译：字符串先掩码，避免函数改写误伤引号里的内容。"""
+    """查询/写入语句翻译：字符串先解码并掩码，避免函数改写误伤引号里的内容，
+    最后按 SQLite 的规则重新编码。"""
     return _normalize_sql(sql, session).strip()
 
 
 def bind_literals(sql: str, values) -> str:
-    """把 ``?`` 占位符替换成字面量（COM_STMT_EXECUTE 用）。"""
+    """把 ``?`` 占位符替换成 MySQL 字面量（COM_STMT_EXECUTE 用）。
+
+    产物仍是 MySQL 方言文本，由 :func:`translate` 统一解码，所以文本协议和
+    二进制协议走同一条值保真路径。
+    """
     iterator = iter(values)
     segments = _segments(sql)
     output = []
@@ -1354,7 +1471,7 @@ def bind_literals(sql: str, values) -> str:
         for char in part:
             if char == "?":
                 try:
-                    pieces.append(_literal(next(iterator)))
+                    pieces.append(_mysql_literal(next(iterator)))
                 except StopIteration:
                     pieces.append("NULL")
             else:
@@ -1396,6 +1513,27 @@ _DROP_INDEX_RE = re.compile(
     r"(`[^`]+`|[\w$]+)")
 
 
+def _blank_quoted(text: str) -> str:
+    """把引号/反引号片段的内容换成等长的 ``_``，其余原样、位置不变。
+
+    列定义里的关键字（``UNIQUE`` / ``NOT NULL`` / ``DEFAULT`` ...）要在这份副本上找，
+    再按位置回原文切片，这样字符串里的同名词不会被当成约束。
+    """
+    pieces: list[str] = []
+    index = 0
+    while index < len(text):
+        char = text[index]
+        if char in ("'", '"', "`"):
+            end = _quoted_end(text, index)
+            pieces.append(char + "_" * max(end - index - 2, 0)
+                          + (char if end - index >= 2 else ""))
+            index = end
+        else:
+            pieces.append(char)
+            index += 1
+    return "".join(pieces)
+
+
 def _column_sql(part: str) -> tuple[str | None, str | None, list[str]]:
     """解析一列，返回 ``(列 SQL, 列名, 额外约束)``。"""
     match = re.match(
@@ -1404,13 +1542,15 @@ def _column_sql(part: str) -> tuple[str | None, str | None, list[str]]:
         return None, None, []
     name = _unquote(match.group(1))
     rest = match.group(2).strip()
-    type_match = re.match(r"([A-Za-z]+)\s*(\([^)]*\))?", rest)
+    blanked = _blank_quoted(rest)
+    type_match = re.match(r"([A-Za-z]+)\s*(\([^)]*\))?", blanked)
     if not type_match:
         return None, None, []
     base = type_match.group(1).lower()
-    args = type_match.group(2) or ""
+    args = rest[type_match.start(2):type_match.end(2)] if type_match.group(2) else ""
     tail = rest[type_match.end():]
-    upper = tail.upper()
+    scan = blanked[type_match.end():]
+    upper = scan.upper()
 
     auto_increment = "AUTO_INCREMENT" in upper
     primary = bool(re.search(r"\bPRIMARY\s+KEY\b", upper))
@@ -1420,14 +1560,14 @@ def _column_sql(part: str) -> tuple[str | None, str | None, list[str]]:
     default = None
     default_match = re.search(
         r"(?is)\bDEFAULT\s+(CURRENT_TIMESTAMP(?:\(\d*\))?|NULL|"
-        r"'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"|[-+]?\d+(?:\.\d+)?|"
-        r"\w+\([^)]*\))", tail)
+        r"'[^']*'|\"[^\"]*\"|[-+]?\d+(?:\.\d+)?|"
+        r"\w+\([^)]*\))", scan)
     if default_match:
-        default = default_match.group(1)
+        default = tail[default_match.start(1):default_match.end(1)]
     reference = ""
-    ref_match = re.search(r"(?is)\bREFERENCES\s+.+$", tail)
+    ref_match = re.search(r"(?is)\bREFERENCES\s+.+$", scan)
     if ref_match:
-        reference = ref_match.group(0).strip()
+        reference = tail[ref_match.start():ref_match.end()].strip()
 
     type_code = _TYPE_MAP.get(base, wire.MYSQL_TYPE_VAR_STRING)
     # 声明类型原样保留：SQLite 按类型名推断亲和性，PRAGMA 也能把 MySQL 的
@@ -1474,19 +1614,9 @@ def _create_table_statements(sql: str) -> list[str]:
     while index < length:
         char = sql[index]
         if char in ("'", '"', "`"):
-            quote = char
-            index += 1
-            while index < length:
-                if sql[index] == "\\" and quote == "'":
-                    index += 2
-                    continue
-                if sql[index] == quote:
-                    if index + 1 < length and sql[index + 1] == quote:
-                        index += 2
-                        continue
-                    break
-                index += 1
-        elif char == "(":
+            index = _quoted_end(sql, index)
+            continue
+        if char == "(":
             depth += 1
         elif char == ")":
             depth -= 1
@@ -1690,7 +1820,7 @@ def _translate_truncate(sql: str, session: "Session") -> list[str]:
     has_sequence = session.conn.execute(
         "SELECT 1 FROM sqlite_master WHERE name='sqlite_sequence'").fetchone()
     if has_sequence:
-        statements.append("DELETE FROM sqlite_sequence WHERE name=" + _literal(table))
+        statements.append("DELETE FROM sqlite_sequence WHERE name=" + _sqlite_literal(table))
     return statements
 
 

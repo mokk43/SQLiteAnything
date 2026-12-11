@@ -37,7 +37,7 @@
 | Kafka | 24 | 24 | 只提交 offset 未入组的组：DescribeGroups 回 `Empty` + 空 `protocol_type`；ListGroups 列出空组与 offset-only 组并区分协议类型 |
 | Nacos | 20 | 20 | 心跳改 PUT；显式服务为持久服务并拒绝临时实例；服务详情无实例时 clusters 为空；命名空间更新用 `namespace`/`namespaceShowName`；实例列表 `clusters` 回显；配置历史需 `search=accurate` |
 | 冒烟 | 8 | 8 | 每个真实端点/模拟端口最小交互 |
-| MySQL 5.7 / 8.0 | 42 | 42 | 多行 `LAST_INSERT_ID()` 取第一行；`DECIMAL` 补零；结果列按声明类型；`@@version_comment`；UPSERT 保留未列出列；`caching_sha2` 空密码；`TRUNCATE` 无自增表 |
+| MySQL 5.7 / 8.0 | 42（另有 6 条字符串字面量用例仅 sim 通过，未对真实环境执行） | 42 | 多行 `LAST_INSERT_ID()` 取第一行；`DECIMAL` 补零；结果列按声明类型；`@@version_comment`；UPSERT 保留未列出列；`caching_sha2` 空密码；`TRUNCATE` 无自增表 |
 
 详细差异表见 `docs/realenv/<mw>.md`。
 
@@ -48,7 +48,7 @@
 - **Elasticsearch**：scroll/PIT/search_after/nested/geo/suggest/script/`_msearch`/`_reindex`/别名/鉴权；模拟层仍允许通配删索引（e2e 清理依赖）。
 - **Neo4j**：`CREATE INDEX`/`CREATE CONSTRAINT`/多库/`LOAD CSV`/`CALL {}`/`SHOW`/`EXPLAIN`/`apoc`；`labels()`/`keys()` 顺序无契约。
 - **S3**：对象多版本、ACL/桶策略真实授权、CORS/生命周期/通知/复制/加密、STS、SigV2、虚拟主机寻址、多段 Range；最小分片 5 MiB 未强制。
-- **MySQL**：无变化 `UPDATE` 的 `affected_rows`（按匹配行返回）、`UPDATE/DELETE ... LIMIT`、反斜杠转义、5.7 `SHOW COLUMNS` 显示宽度、8.0 `DEFAULT_GENERATED`、JDBC 服务端预处理元数据。
+- **MySQL**：无变化 `UPDATE` 的 `affected_rows`（按匹配行返回）、`UPDATE/DELETE ... LIMIT`、含 NUL 字符串的 `LENGTH`、5.7 `SHOW COLUMNS` 显示宽度、8.0 `DEFAULT_GENERATED`、JDBC 服务端预处理元数据。
 - **Kafka**：多副本/ISR、事务与精确一次、幂等去重、日志压实、SASL/TLS/ACL、增量 Fetch、zstd/lz4/snappy。
 - **Nacos**：gRPC（2.x 默认传输）、集群/Raft、鉴权、灰度/beta、加密配置、导入导出、推送轨迹；保护阈值按文档语义实现但真实 2.5.5 本次未触发；v1 配置历史详情在本镜像返回空。
 

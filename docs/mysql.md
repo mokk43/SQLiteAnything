@@ -130,6 +130,47 @@ capability flags、字符集、状态位、认证插件名。声明开启的能�
   `KEY_COLUMN_USAGE`、`TABLE_CONSTRAINTS`、`REFERENTIAL_CONSTRAINTS`。
   连接时 `ATTACH` 成内存 schema，DDL 后刷新。
 
+### 3.4 字符串字面量
+
+翻译层把 MySQL 字符串字面量**解码成值**，改写完再按 SQLite 的规则重新编码；值里的引号、
+反斜杠、注释符、`?`、长得像内部占位符的文本都只是数据，不会改变 SQL 的含义。文本协议
+（`COM_QUERY`，含 PyMySQL 默认的客户端插值）和二进制预处理（`COM_STMT_EXECUTE`）走同一条
+路径，5.7 与 8.0 行为一致。
+
+| 写法 | 解释 |
+|---|---|
+| `'...'`、`"..."` | 都是字符串（MySQL 默认模式），`"` 不是标识符 |
+| `''` 在 `'...'` 里、`""` 在 `"..."` 里 | 一个引号；另一种引号不用转义 |
+| `\0` `\b` `\n` `\r` `\t` `\Z` `\\` `\'` `\"` | NUL、退格、换行、回车、制表、`0x1A`、反斜杠、单/双引号 |
+| `\%` `\_` | 保留反斜杠（和 MySQL 一样，留给 `LIKE`） |
+| 其余 `\x` | 丢掉反斜杠，得到 `x` |
+| `` `...` `` | 标识符；只认倍写反引号，没有反斜杠转义 |
+| 没闭合的字符串 | 1064 |
+
+字符串里的空白、换行和控制字符原样保留。预处理参数先代入成 MySQL 字面量再走同一条解码
+路径；`SET x = '...'` 的值同样按上表解码；会话变量（`@@x`）、`DATABASE()` / `USER()` /
+`VERSION()` 等改写产生的文本值也先登记成占位符，最后一次性还原，不会被二次解析。`SHOW ... LIKE`
+的模式串只在 Python 侧匹配，不经过 SQLite，也不做反斜杠解码和倍写引号还原（`LIKE 'it''s'` 按 `it` 匹配）。
+
+`COM_QUERY` / `COM_STMT_PREPARE` 的 SQL 文本按 UTF-8 严格解码，含非法字节（例如 PyMySQL 把
+`b'\xff'` 这类 `bytes` 参数插值进字符串）时返回 1366，不再用替换字符静默改值；二进制数据用预处理
+语句参数传。`DESCRIBE` 与 `information_schema.COLUMNS.COLUMN_DEFAULT` 的字符串默认值按 MySQL
+字面量写法显示（与 `SHOW CREATE TABLE` 一致）。
+
+`/*!50000 ... */` 版本注释里的内容当 SQL 执行，里面的字符串走同一套引号规则（空白原样保留、
+引号里的 `?` 不算占位符）。**不比较版本号**：不论括号里的数字多大都执行（真实 MySQL 在版本号
+高于服务端时会跳过）。
+
+`CREATE TABLE` / `ALTER TABLE ... ADD COLUMN` 里 `UNIQUE`、`NOT NULL`、`PRIMARY KEY`、
+`AUTO_INCREMENT`、`DEFAULT` 等列关键字只在引号之外识别，`DEFAULT 'UNIQUE'` 不会让列变成唯一；
+`SHOW CREATE TABLE` 输出字符串 `DEFAULT` 时按 MySQL 规则重新转义，回放得到同一个默认值。
+
+**不支持的引号模式**：解析固定按默认模式，`sql_mode` 里的 `ANSI_QUOTES`、`ANSI`、
+`NO_BACKSLASH_ESCAPES` 会改变引号含义，所以给**系统变量** `sql_mode` 赋值时带上它们返回 1231
+（`SET [SESSION|GLOBAL] sql_mode`、`SET @@[session.]sql_mode`，`=` 与 `:=` 都算），而不是静默忽略；用户变量
+`@sql_mode` 只是普通变量，不受影响。服务端也不会置 `SERVER_STATUS_NO_BACKSLASH_ESCAPES`，
+驱动按反斜杠转义发送。
+
 ## 4. 两个版本的差异
 
 | 项 | 5.7 | 8.0 |
@@ -154,7 +195,12 @@ capability flags、字符集、状态位、认证插件名。声明开启的能�
 | `ON DUPLICATE KEY UPDATE` | 改写为 `ON CONFLICT(<主键/唯一键>) DO UPDATE`；无主键且无唯一索引时退回 `INSERT OR REPLACE` |
 | 无变化的 `UPDATE` | `affected_rows` 返回匹配行数（MySQL 返回 changed rows，通常是 0） |
 | `UPDATE/DELETE ... LIMIT n` | 不支持，报 1064 |
-| 字符串反斜杠转义 | 不按 MySQL 规则解释，`LENGTH` 等结果可能不同 |
+| 字符串反斜杠转义 | 按 MySQL 默认模式解码（见 3.4）；`ANSI_QUOTES` / `NO_BACKSLASH_ESCAPES` 不支持，`SET sql_mode` 报 1231 |
+| `LIKE` 里的 `\%` `\_` | 保留反斜杠，但 SQLite 的 `LIKE` 没有默认转义符，不会匹配成字面量 `%` / `_` |
+| 含 NUL 的字符串 | 可存取、可比较，也可作 `DEFAULT`（含 `ALTER ... ADD COLUMN`）：整体编成 `CAST(X'<十六进制>' AS TEXT)` 传给 SQLite，表达式深度不随 NUL 个数增长；`LENGTH()` 等函数在 NUL 处截断 |
+| 相邻字符串拼接 `'a' 'b'` | 不支持（SQLite 把后一个当别名或报语法错误） |
+| 字符集引导符与其他字面量前缀 | `_utf8mb4'..'`、`_binary'..'`（PyMySQL `binary_prefix=True`）、`N'..'`、`b'0101'` 不支持（报 1054/1064）；`X'..'` 十六进制可用 |
+| 文本协议里的非 UTF-8 字节 | 1366；MySQL 可以把它们存进 `BLOB`，这里请改用预处理参数 |
 | 5.7 `SHOW COLUMNS` 的 `Type` | 无显示宽度（`bigint` 而非 `bigint(20)`） |
 | 8.0 `SHOW COLUMNS` 的 `Extra` | 不返回 `DEFAULT_GENERATED` |
 | `ALTER ... MODIFY/CHANGE` | 空操作，不改列类型 |
@@ -171,7 +217,7 @@ TCP :3306（mysql80） / :3307（mysql57）
        ├─ wire.py                    包、lenenc、OK/ERR/EOF、列定义、二进制行
        ├─ auth.py                    native / caching_sha2 scramble
        └─ sql.py                     MySQL 方言 → SQLite；Session = 一条 sqlite3 连接
-            ├─ _segments / _mask_strings   字符串与注释保护
+            ├─ _segments / _Literals     字符串解码、占位符、单次还原
             ├─ translate                 LIMIT a,b、@@变量、函数、ON DUPLICATE
             ├─ translate_ddl             CREATE/ALTER/DROP/TRUNCATE → SQLite 语句
             └─ information_schema        ATTACH ':memory:'，DDL 后重建
@@ -203,14 +249,15 @@ MySQL 的“库”是逻辑概念：`CREATE DATABASE` / `USE` 不改文件，所
 ## 8. 测试
 
 ```bash
-python -m unittest discover -s tests/mysql -t .   # 协议/认证/DDL/SHOW/事务/预处理
-python -m unittest tests.e2e.test_mysql           # PyMySQL 端到端（5.7 + 8.0）
+python -m unittest discover -s tests/mysql -t .   # 协议/认证/DDL/SHOW/事务/预处理/字面量
+python -m unittest tests.mysql.test_literals      # 字面量值保真：翻译层 + 文本/二进制报文（5.7 + 8.0）
+python -m unittest tests.e2e.test_mysql           # PyMySQL 端到端（5.7 + 8.0），含 serve 子进程 + 真实端口的字面量往返
 python -m tests.realenv.run_compare --targets sim,real --only mysql   # 真实 5.7/8.0 对拍
 ```
 
 `tests/mysql/helper.py` 里有一个手写报文的原始客户端，用来断言握手版本串、
 认证插件、EOF 两种形态、`COM_STMT_EXECUTE` 的二进制行；PyMySQL 只覆盖文本协议，
-测不到预处理语句。
+测不到预处理语句。PyMySQL 仅是开发/测试用的客户端（没装就跳过相关用例），服务端不依赖它。
 
 ## 9. 与真实 MySQL 的差异
 

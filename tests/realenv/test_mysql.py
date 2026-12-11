@@ -431,6 +431,82 @@ class _MySQLParity(ParityCase):
             conn.close()
 
 
+    def test_string_literal_escapes(self) -> None:
+        conn = self.connect()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    "SELECT 'it''s', 'a\\'b', \"q\\\"r\", \"s\"\"t\", 'x\\ny', "
+                    "'c:\\\\d', '-- c /* c */ # c', /*!50000 'e   f' */")
+                self.assertEqual(cursor.fetchone(), (
+                    "it's", "a'b", 'q"r', 's"t', "x\ny", "c:\\d",
+                    "-- c /* c */ # c", "e   f"))
+        finally:
+            conn.close()
+
+    def test_string_values_round_trip_through_parameters(self) -> None:
+        table = self.table("lit")
+        values = [
+            "plain", "it's", "it''s", "'", '"', "\\", "a\\", "\\'", "C:\\new\\table",
+            "50%", "a_b", "?", "%s", "@@version", "NOW()", "x'; DROP TABLE t; --",
+            "' OR '1'='1", "\\' OR 1=1 -- ", "-- c", "# c", "/* c */",
+            "中文 😀 é", "a   b", "line1\nline2\ttab", "__SQLITESTR0__",
+        ]
+        conn = self.connect()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(f"DROP TABLE IF EXISTS `{table}`")
+                cursor.execute(
+                    f"CREATE TABLE `{table}`(id INT AUTO_INCREMENT PRIMARY KEY, "
+                    "v VARCHAR(100))")
+                for value in values:
+                    cursor.execute(f"INSERT INTO `{table}`(v) VALUES (%s)", (value,))
+                    cursor.execute(
+                        f"SELECT v FROM `{table}` WHERE v = %s ORDER BY id", (value,))
+                    self.assertEqual(cursor.fetchall(), ((value,),), value)
+                cursor.execute(f"SELECT v FROM `{table}` ORDER BY id")
+                self.assertEqual([row[0] for row in cursor.fetchall()], values)
+                cursor.execute(
+                    f"SELECT COUNT(*) FROM `{table}` WHERE v = %s", ("' OR 1=1 -- ",))
+                self.assertEqual(cursor.fetchone()[0], 0)
+                cursor.execute(f"DROP TABLE `{table}`")
+        finally:
+            conn.close()
+
+    def test_string_defaults_survive_show_create_table(self) -> None:
+        table = self.table("dflt")
+        defaults = [
+            ("'x\\\\r'", "x\\r"), ("'it''s'", "it's"), ("'\\n'", "\n"),
+            ('"q\\"r"', 'q"r'), ("'\\\\'", "\\"), ("''", ""),
+            ("'-- c /* c */'", "-- c /* c */"), ("'UNIQUE'", "UNIQUE"),
+        ]
+        names = [f"c{index}" for index in range(len(defaults))]
+        columns = ", ".join(
+            f"{name} VARCHAR(40) DEFAULT {literal}"
+            for name, (literal, _) in zip(names, defaults))
+        expected = tuple(value for _, value in defaults)
+        conn = self.connect()
+        try:
+            with conn.cursor() as cursor:
+                cursor.execute(f"DROP TABLE IF EXISTS `{table}`")
+                cursor.execute(f"CREATE TABLE `{table}`(id INT PRIMARY KEY, {columns})")
+                cursor.execute(f"INSERT INTO `{table}`(id) VALUES (1)")
+                cursor.execute(f"INSERT INTO `{table}`(id) VALUES (2)")
+                cursor.execute(
+                    f"SELECT {', '.join(names)} FROM `{table}` WHERE id = 2")
+                self.assertEqual(cursor.fetchone(), expected)
+                cursor.execute(f"SHOW CREATE TABLE `{table}`")
+                create = cursor.fetchone()[1]
+                cursor.execute(f"DROP TABLE `{table}`")
+                cursor.execute(create)
+                cursor.execute(f"INSERT INTO `{table}`(id) VALUES (1)")
+                cursor.execute(f"SELECT {', '.join(names)} FROM `{table}`")
+                self.assertEqual(cursor.fetchone(), expected)
+                cursor.execute(f"DROP TABLE `{table}`")
+        finally:
+            conn.close()
+
+
 class MySQL57Parity(_MySQLParity):
     KIND = "mysql57"
     VERSION = "5.7.44"
