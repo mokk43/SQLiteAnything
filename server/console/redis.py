@@ -82,7 +82,8 @@ def _dbs(middleware) -> int:
 
 
 @contextmanager
-def _engine(middleware, db: int = 0):
+def _engine(middleware, db: int = 0, *, readonly: bool = False):
+    """打开 redis.db 的一个逻辑库；``readonly`` 用于 GET 查看：连接只读，过期键不做惰性清理。"""
     path = _data_path(middleware)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     conn = sqlite3.connect(path, timeout=30.0, isolation_level=None)
@@ -91,7 +92,9 @@ def _engine(middleware, db: int = 0):
         conn.execute("PRAGMA busy_timeout=5000")
         conn.execute("PRAGMA journal_mode=WAL")
         conn.execute("PRAGMA synchronous=NORMAL")
-        engine = Engine(conn, max(0, int(db)))
+        engine = Engine(conn, max(0, int(db)), readonly=readonly)
+        if readonly:
+            conn.execute("PRAGMA query_only=ON")
         yield engine
     finally:
         conn.close()
@@ -146,7 +149,7 @@ def _overview(middleware) -> HttpResponse:
     dbs = _dbs(middleware)
     counts: list[dict] = []
     for index in range(dbs):
-        with _engine(middleware, index) as engine:
+        with _engine(middleware, index, readonly=True) as engine:
             counts.append({"db": index, "keys": engine.dbsize()})
     return ok({"dbs": dbs, "databases": counts,
                "totalKeys": sum(item["keys"] for item in counts)})
@@ -157,7 +160,7 @@ def _keys(middleware, request: Request) -> HttpResponse:
     pattern = query(request, "pattern", "*") or "*"
     type_filter = query(request, "type", "")
     limit = max(1, min(MAX_KEYS, query_int(request, "limit", 300)))
-    with _engine(middleware, db) as engine:
+    with _engine(middleware, db, readonly=True) as engine:
         cursor, keys = engine.scan(0, pattern.encode("utf-8"), count=limit,
                                    type_=type_filter.encode("utf-8") if type_filter else None)
         items = []
@@ -180,7 +183,7 @@ def _key_detail(middleware, request: Request) -> HttpResponse:
     if not key_text:
         raise ApiError("缺少 key 参数", status=400, code="InvalidArgument")
     key = key_text.encode("utf-8")
-    with _engine(middleware, db) as engine:
+    with _engine(middleware, db, readonly=True) as engine:
         type_ = engine.type_of(key)
         if type_ is None:
             raise ApiError(f"key 不存在：{key_text}", status=404, code="NoSuchKey")

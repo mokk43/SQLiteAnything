@@ -6,6 +6,10 @@ API 由 :mod:`server.console.api` 处理。控制台与业务端口共用进程�
 
 安全边界：控制台默认只监听 127.0.0.1，**没有登录/鉴权**；它直接读写 SQLite 文件，
 因此不要把它暴露到公网（与 ``services.s3.anonymous`` 一样属于本地开发设施）。
+
+浏览器防护：没有登录不等于任何网页都能操作它——所有请求先过 :mod:`server.console.guard`
+（Host / Origin / 写请求媒体类型），再进入路由，防止用户浏览的其它网页借浏览器向回环
+端口发起写请求（跨站表单、``text/plain`` 伪装 JSON、DNS rebinding）。
 """
 from __future__ import annotations
 
@@ -17,8 +21,8 @@ from ..daemon import Handler, Middleware
 from ..log import log
 from ..paths import app_root, bundle_root
 from ..s3 import http as httpkit
-from . import api
-from .base import fail
+from . import api, guard
+from .base import ApiError, fail
 
 #: 控制台上传对象的单请求体上限（与 S3 默认一致）
 MAX_BODY_BYTES = 64 * 1024 * 1024
@@ -138,10 +142,16 @@ class ConsoleHandler(Handler):
                     break
                 self.mw.requests += 1
                 try:
+                    # 所有请求先过统一的浏览器请求策略，再进入路由
+                    guard.check(self.mw, request)
                     if request.path.startswith("/api/"):
                         response = api.dispatch(self.mw, request)
                     else:
                         response = _static(self.mw, request)
+                except ApiError as exc:
+                    log("WARN", f"[ui] 拒绝 {request.method} {request.raw_path!r}"
+                                f"（{exc.code}，Origin={request.header('origin')!r}）")
+                    response = fail(exc.message, status=exc.status, code=exc.code)
                 except Exception as exc:  # noqa: BLE001
                     log("ERROR", f"[ui] 请求异常 {request.path}: {traceback.format_exc()}")
                     response = fail(f"服务端异常：{exc}", status=500,
@@ -196,6 +206,10 @@ def _static(middleware: ConsoleMiddleware, request):
     extension = os.path.splitext(target)[1].lower()
     content_type = _MIME.get(extension, "application/octet-stream")
     headers = {"Cache-Control": "no-cache"}
+    if extension in (".html", ".htm"):
+        # 其它网页不能把控制台嵌进 iframe 再诱导点击（点击劫持）；请求本身带的是可信 Origin，
+        # 写防护拦不住，只能靠浏览器拒绝渲染。顶层导航不受影响。
+        headers["Content-Security-Policy"] = "frame-ancestors 'none'"
     return httpkit.HttpResponse(
         status=200, body=body, content_type=content_type, headers=headers,
         head_only=request.method == "HEAD")

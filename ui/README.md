@@ -57,6 +57,70 @@ python main.py serve --ui 8080
 「启动服务 / 打开设置」，不会绕过服务直接读写 `data/*.db`；控制台自身的概览、性能监控、设置
 不受影响（见下文「服务停止时的行为」）。
 
+## 浏览器请求防护
+
+没有登录不等于任何网页都能操作控制台：开着它时浏览的其它网页，不能借浏览器向回环端口
+发写请求（跨站表单 POST、`text/plain` 伪装 JSON、DNS rebinding）。所有请求先过
+`server/console/guard.py` 的统一策略再进入路由，各接口模块不用、也不应该各自判断。
+
+| 检查 | 规则 | 拒绝 |
+|---|---|---|
+| Host（所有请求） | 必须是 `localhost`、`127.0.0.1`（解析器也认 `[::1]`，见下）或 `server.bind` 指定的具体地址，且端口等于控制台监听端口；不反射请求里的 Host，也不做前缀/后缀匹配 | 403 `UntrustedHost` |
+| Origin（所有方法） | 出现就必须等于 `http://` + 上面通过校验的 Host（scheme、主机、端口逐项比较，主机名忽略大小写，缺省端口按 80）；`null`、空值、`https://`、带路径/用户信息/多值的畸形值一律拒绝；没有 Origin 视为非浏览器客户端（curl、脚本）放行 | 403 `UntrustedOrigin` |
+| `Sec-Fetch-Site`（写请求） | 出现时只能是 `same-origin` / `none` | 403 `CrossSiteRequest` |
+| 媒体类型（写请求） | 有请求体或声明了 `Content-Type` 时必须恰好是一个 `application/json`（可带 `charset`）；表单、`text/plain`、multipart 都是浏览器不预检就能发的类型，合并成 `a, b` 的多值也拒绝（浏览器取最后一个类型判断是否预检）。读 JSON 的接口（如 `POST /api/redis/flush`）即使请求体为空也要求 `Content-Type: application/json` | 415 `UnsupportedMediaType` |
+
+「写请求」指 GET / HEAD 以外的任何方法。原始字节上传 `PUT /api/s3/buckets/{bucket}/objects?key=...`
+是唯一的非 JSON 写接口，不检查媒体类型（它是 `PUT`，跨站页面必须先预检；Host / Origin /
+`Sec-Fetch-Site` 照常检查）。服务端从不发 `Access-Control-*` 响应头，`OPTIONS` 预检也不会拿到
+授权，因此跨站页面连非简单请求都发不出去。GET / HEAD 不改状态：所有写路由都只挂在
+POST / PUT / PATCH / DELETE 上，Redis 键查看（`/api/redis/overview|keys|key`）读到过期键只当
+不存在、不做惰性清理。控制台页面带 `Content-Security-Policy: frame-ancestors 'none'`，
+其它网页不能把它嵌进 `<iframe>` 诱导点击。没有 token、没有会话，策略完全由请求头决定。
+
+已知边界：既不带 `Origin` 也不带 `Sec-Fetch-Site` 的写请求被当作脚本放行；现代浏览器对跨站写请求
+至少会带其中之一，所以这只对「不发这两个头的非常规客户端」不设防（它们本来就能直接连端口）。
+防护对象是浏览器里的其它网页，不是本机其它进程。
+
+支持的访问方式与限制：
+
+- 监听器只用 IPv4（`AF_INET`）：浏览器打开 `http://127.0.0.1:<ui.port>/` 或
+  `http://localhost:<ui.port>/`；`server.bind` 写 IPv6 地址（`::1`、`::`）起不来控制台。
+  策略解析器认得 `[::1]` 这种 Host 写法，只是将来监听器支持 IPv6 时不用再改，今天没有可用的 IPv6 入口；
+- `server.bind` 是具体 IPv4 地址（如 `192.168.1.5`）时，用该地址访问同样放行；
+- `server.bind` 是 `0.0.0.0` 时只信任本机别名：从局域网用 IP 访问控制台会得到 403，
+  需要时把 `server.bind` 设成那个具体地址（控制台没有登录，局域网暴露要自己承担）；
+- 浏览器里的端口与控制台监听端口不同（端口映射、反向代理、SSH 转发到别的本地端口）同样得到 403。
+
+本机脚本（无 Origin，不受浏览器策略影响，只需要 JSON 媒体类型）：
+
+```bash
+# 不读 JSON 的无输入写接口（stop-all / start-all / 激活项目 / 服务 start|stop|restart / DELETE）：直接请求
+curl -X POST http://127.0.0.1:8080/api/services/stop-all
+# 有请求体：必须声明 JSON（curl -d 默认是 urlencoded，会得到 415）
+curl -X POST -H 'Content-Type: application/json' -d '{"name":"demo"}' http://127.0.0.1:8080/api/projects
+# 读 JSON 的接口即使没有字段要传也要声明 JSON（缺了得到 415，数据不变）
+curl -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8080/api/redis/flush
+# 上传对象：原始字节，媒体类型随意
+curl -X PUT -H 'Content-Type: image/png' --data-binary @a.png \
+  'http://127.0.0.1:8080/api/s3/buckets/photos/objects?key=a.png'
+```
+
+```python
+import json, urllib.request
+req = urllib.request.Request(
+    "http://127.0.0.1:8080/api/projects", method="POST",
+    data=json.dumps({"name": "demo"}).encode(),
+    headers={"Content-Type": "application/json"})
+print(urllib.request.urlopen(req).read())
+```
+
+`assets/api.js` 的 `request()` 本来就给 JSON 请求体带 `Content-Type: application/json`，
+上传带 `Blob` 走 `PUT`，无请求体的 `DELETE` 不带 `Content-Type`，所以前端不需要改（`api.post()` 无参数时发 `{}`）；
+新增写接口沿用 `api.post/put/patch/del` 即可。用例：`tests/console/test_request_guard.py`
+（策略穷举）、`tests/console/test_request_protection.py`（真实连接上拒绝后状态不变、
+正常操作不受影响）。
+
 ## 页面
 
 ### 设置（项目 / 服务 / 连接 / 数据 / 关于）

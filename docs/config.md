@@ -26,7 +26,7 @@ python main.py serve --force               # 端口被占时先结束占用进�
 
   // 进程级：监听地址、日志、verbose
   "server": {
-    "bind": "127.0.0.1",   // 0.0.0.0 允许局域网（无鉴权，慎用）
+    "bind": "127.0.0.1",   // 0.0.0.0 允许局域网（无鉴权，慎用；控制台只认本机别名，见 ui/README.md「浏览器请求防护」）
     "log": "serve.log",    // 空字符串 = 只输出 stderr
     "verbose": false       // 记录连接与每条请求
   },

@@ -151,9 +151,11 @@ def _unpack_pairs(blob: bytes) -> list[tuple[bytes, bytes]]:
 class Engine:
     """一个逻辑库（db 0..15）上的 Redis 操作集合。"""
 
-    def __init__(self, conn: sqlite3.Connection, db: int = 0) -> None:
+    def __init__(self, conn: sqlite3.Connection, db: int = 0, *, readonly: bool = False) -> None:
         self.conn = conn
         self.db = db
+        # readonly：读到已过期的键只当作不存在，不做惰性清理（供 GET 类的只读查看使用）
+        self.readonly = readonly
         self._depth = 0
         init_schema(conn)
 
@@ -200,7 +202,8 @@ class Engine:
             return None
         expire = row["expire_at"]
         if expire is not None and expire <= now_ms():
-            self._drop(key)
+            if not self.readonly:
+                self._drop(key)
             return None
         return row
 

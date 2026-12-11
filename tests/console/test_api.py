@@ -270,9 +270,16 @@ class ErrorTests(ConsoleCase):
         self.assertFalse(payload["ok"])
 
     def test_bad_json(self):
-        status, payload = self.server.api("POST", "/api/s3/buckets", body="{")
+        status, _, raw = self.server.request(
+            "POST", "/api/s3/buckets", body="{",
+            headers={"Content-Type": "application/json"})
         self.assertEqual(status, 400)
-        self.assertFalse(payload["ok"])
+        self.assertFalse(json.loads(raw)["ok"])
+
+    def test_body_without_json_media_type_is_unsupported(self):
+        status, payload = self.server.api("POST", "/api/s3/buckets", body="{}")
+        self.assertEqual(status, 415)
+        self.assertEqual(payload["error"]["code"], "UnsupportedMediaType")
 
     def test_missing_object(self):
         status, payload = self.server.api(
