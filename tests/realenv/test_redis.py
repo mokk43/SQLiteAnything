@@ -1165,5 +1165,88 @@ class RedisResp3Parity(RedisParity):
             self.close_client(client)
 
 
+# ================================================================ H 组
+
+
+def _drain_until_closed(sock: socket.socket) -> bytes:
+    """返回服务端关闭连接前写回的全部字节；超时说明连接没有被关闭。"""
+    received = b""
+    while True:
+        try:
+            chunk = sock.recv(4096)
+        except ConnectionError:  # 缓冲区里还有未读数据时关闭会表现为 RST
+            return received
+        except socket.timeout:
+            raise AssertionError("服务端没有关闭连接") from None
+        if not chunk:
+            return received
+        received += chunk
+
+
+@unittest.skipUnless(redis is not None, REDIS_MISSING)
+class RedisHttpTrafficParity(RedisParity):
+    """H01–H03：命令位置的 ``POST`` / ``Host:`` 行直接断开、不回复，后面的命令不执行。
+
+    只放真实 Redis 也会断开的形态：它的 ``securityWarningCommand`` 只认首个参数为
+    ``POST`` / ``Host:``（不分大小写）。模拟层额外拒绝的形态（其它方法的请求行、任意
+    ``Token:`` 头）是有意差异，在 ``tests/redis/test_http_rejection.py`` 里验证。
+    请求体只写带前缀的键，不用 ``FLUSHALL``，行为一旦不一致也不会波及其它数据。
+    """
+
+    def post_request(self, body: bytes) -> bytes:
+        head = (b"POST / HTTP/1.1\r\n"
+                b"Host: %s:%d\r\n"
+                b"Origin: http://evil.example\r\n"
+                b"Content-Type: text/plain\r\n"
+                b"Content-Length: %d\r\n"
+                b"\r\n") % (self.host().encode(), self.port(), len(body))
+        return head + body
+
+    def send_and_drain(self, payload: bytes) -> bytes:
+        with socket.create_connection((self.host(), self.port()), timeout=10) as sock:
+            sock.sendall(payload)
+            return _drain_until_closed(sock)
+
+    def test_h01_post_body_is_not_executed(self):
+        client = self.client()
+        seed, pwned = self.prefix + ":h01:seed", self.prefix + ":h01:pwned"
+        try:
+            client.set(seed, "original")
+            body = b"DEL %s\r\nSET %s yes\r\n" % (seed.encode(), pwned.encode())
+            self.assertEqual(self.send_and_drain(self.post_request(body)), b"")
+            self.assertEqual(_decode(client.get(seed)), "original")
+            self.assertEqual(client.exists(pwned), 0)
+            self.assertTrue(client.ping())
+        finally:
+            self.close_client(client)
+
+    def test_h02_host_header_line_is_not_executed(self):
+        client = self.client()
+        pwned = self.prefix + ":h02:pwned"
+        try:
+            for head in (b"Host: 127.0.0.1", b"host: 127.0.0.1"):
+                with self.subTest(head=head):
+                    payload = head + b"\r\nSET %s yes\r\n" % pwned.encode()
+                    self.assertEqual(self.send_and_drain(payload), b"")
+            self.assertEqual(client.exists(pwned), 0)
+        finally:
+            self.close_client(client)
+
+    def test_h03_inline_get_is_still_a_command(self):
+        client = self.client()
+        key = self.prefix + ":h03"
+        try:
+            client.set(key, "v")
+        finally:
+            self.close_client(client)
+        with self.raw() as raw:
+            raw.send_raw(b"GET " + key.encode() + b"\r\nget " + key.encode()
+                         + b"\r\nGET HTTP/1.1\r\n")
+            self.assertEqual(raw.reader.reply(), b"v")
+            self.assertEqual(raw.reader.reply(), b"v")
+            self.assertIsNone(raw.reader.reply())
+            self.assert_simple(raw.cmd("PING"), "PONG")
+
+
 if __name__ == "__main__":
     unittest.main()

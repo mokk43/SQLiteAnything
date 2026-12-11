@@ -25,7 +25,7 @@
 | 命令数 | 136 条（另有会话级 `QUIT`） |
 | 存储 | 一个 `redis.db`，WAL 模式 |
 | 依赖 | 运行零第三方依赖；测试需要 `redis`（redis-py） |
-| 用例 | 106 个，全部通过真实客户端 + 裸 socket |
+| 用例 | `tests/redis` 131 个（真实客户端 + 裸 socket，另有解析层假 socket 用例），外加 E2E 子进程用例；通过情况与客户端版本见 8.2 |
 | 覆盖率 | 引擎 96%，命令族 93%–99%，整体 88% |
 | 适用 | 单机、中小流量、开发/测试环境、边缘业务、把 Redis 当"基础设施之一"而非核心集群 |
 | 不适用 | 需要主从/集群、Lua 脚本、Stream 消费组、超高写入 QPS 的场景 |
@@ -119,6 +119,7 @@ RESP3 下几个命令的**返回形状**与 RESP2 不同，已按真实 Redis �
 - 支持**流水线**：一次发送多条命令，按序返回。
 - 单条批量最大 512 MB，单条命令最多 1,048,576 个参数，内联行最大 64 KB。
 - 协议错误会返回 `-ERR Protocol error: ...` 并断开连接。
+- 命令位置出现 HTTP 请求行或请求头时**不回复直接断开连接**，见 [3.6](#36-http-流量有意关闭连接)。
 
 ### 3.4 认证
 
@@ -134,6 +135,54 @@ RESP3 下几个命令的**返回形状**与 RESP2 不同，已按真实 Redis �
 | redis-py 8.2（RESP3） | 协议/命令形状用例 |
 | 裸 socket（手写 RESP） | 内联、流水线、事务、错误码 |
 | redis-cli | 未在本机安装，未做回归；协议按 RESP 规范实现，可直接尝试 |
+
+### 3.6 HTTP 流量（有意关闭连接）
+
+Redis 端口默认不要求认证，内联命令又是明文：网页若能向本机端口发出 HTTP 请求，请求体里的
+`FLUSHALL` 之类的行就可能被当成命令执行。因此 RESP 连接边界对 HTTP 流量**有意**直接关闭连接：
+不回复任何字节，也不再解析缓冲区里剩下的请求头、空行与请求体。
+
+命令位置（每条命令的首行，早于任何 RESP 标记分支）命中下列任一形态即关闭：
+
+| 形态 | 例子 | 判定 |
+|---|---|---|
+| `方法 目标 HTTP/版本` | `POST / HTTP/1.1`、`get /x http/1.0`、`PRI * HTTP/2.0` | HTTP 请求行 |
+| `Token:` 开头 | `Host: 127.0.0.1:6379`、`Content-Type: text/plain`、`$x: 1` | HTTP 请求头 |
+
+- 方法与版本不分大小写；目标必须是真正的请求目标：`/…`、`*`、`scheme://…` 或 `host:port`
+  （以引号开头的参数不算，所以 `GET "" HTTP/1.1` 仍是读取名为 `HTTP/1.1` 的 key）。
+- 方法在 GET / HEAD / POST / PUT / DELETE / CONNECT / OPTIONS / TRACE / PATCH / PRI 之内，
+  或者是服务不认识的扩展方法（`PROPFIND / HTTP/1.1`）时算请求行；方法本身是 Redis 命令的行
+  （`SET / HTTP/1.1`、`UNLINK /k HTTP/1.1`）与合法内联命令无法区分，照常按命令执行。
+  浏览器跨域只会直接发 GET/HEAD/POST，其余方法要先发 OPTIONS 预检，预检同样会被关闭。
+- 请求被拆成任意分片到达时，行完整之后同样判定。判定后丢弃连接上已缓冲的全部字节。
+
+不受影响的正常用法：
+
+- `GET key` 仍是 Redis 命令（HTTP 请求行必须是"方法 目标 HTTP/版本"三段）；`GET HTTP/1.1`
+  读取名为 `HTTP/1.1` 的 key，`SET k HTTP/1.1` 把 `HTTP/1.1` 当值存下；
+- RESP 批量字符串里的 HTTP 文本、内联命令里引号包住的 HTTP 文本都只是数据：判定只看命令首行的结构
+  （方法、请求目标、`HTTP/版本` 三段，或首个 token 紧跟冒号），不看批量字符串与引号里的内容；
+- 请求行之前已完整收到的命令照常执行（`PING\r\nPOST / HTTP/1.1\r\n...` 会回 `+PONG` 再断开）。
+
+服务端会打一条警告日志：`[WARN] [redis] 收到 HTTP 流量（HTTP request line），已关闭连接 (ip, port)`。
+这不引入密码或 ACL，不影响本地开发的无认证用法。
+
+**证据范围**
+
+- 确定性证据：`tests/redis/test_http_rejection.py` 用假 socket（解析层，每条签名都要求第一次读取就拒绝，
+  含逐字节分片）和进程内真实服务上的裸 socket，复现浏览器 `text/plain` 表单 POST 的字节流，并断言连接被关闭、
+  无回复、数据与命令执行计数不变。真实 `main.py serve` 子进程（控制台关闭、未设 `requirepass`）的回归在
+  `tests/e2e/test_redis.py` 的 `RedisHttpRejectionE2E`（H01–H03）。
+- 浏览器可达性：**未**在真实浏览器里验证。网页能否把请求发到本机回环端口取决于浏览器及其版本与策略，
+  与上面的服务端行为是两件事；服务端行为不依赖浏览器是否真的能到达。
+- 真实 Redis 对照：[tests/realenv/test_redis.py](../tests/realenv/test_redis.py) 的 `RedisHttpTrafficParity`
+  （H01–H03）只放真实 Redis 也会断开的形态：`POST` 请求体不执行、`Host:` 行不执行、内联 `GET` 照常。
+  **只在模拟层跑过**，真实 Redis 7.4 的结果未录入（本次环境没有 `redis-server`，Docker 守护进程未运行），
+  见 [realenv/redis.md](realenv/redis.md) 第 5 节。按 Redis 源码（`securityWarningCommand` 只认首个参数为
+  `POST` / `Host:`）预期、未实测的有意差异：其它方法的请求行（`GET / HTTP/1.1`）、其它请求头（`Content-Type: …`）
+  与 `$x:` 这类形态，真实 Redis 回错误后继续读下一行，本实现直接断开；签名之前同一批到达的命令，本实现先回复再断开，
+  真实 Redis 会丢弃尚未写出的回复。
 
 ---
 
@@ -369,6 +418,7 @@ kv_ver(db, key, ver)                         -- WATCH 版本号
 ### 6.9 协议实现要点
 
 - 解析：先读一行判断 `*`（多批量）或内联；批量长度与参数个数都有上限，防止内存打满。
+- 内联首行带 HTTP 请求行/请求头特征时抛 `HttpTrafficError`，daemon 不回复直接断开（见 3.6）。
 - 编码：`Simple` → `+`，`ReplyError` → `-`，`bytes` → `$`，`int` → `:`，`float` → `,`（RESP3）或 bulk（RESP2），`dict` → `%`（RESP3）或扁平数组（RESP2）。
 - 推送：`Push` 在 RESP3 编码为 `>`，RESP2 退化为 `*`。
 
@@ -425,7 +475,7 @@ python run_tests.py                           # 用例 + 覆盖率
 
 测试依赖：`pip install redis`（redis-py 8.2）。
 
-### 8.2 用例分布（Redis 部分 106 个）
+### 8.2 用例分布（Redis 部分 131 个）
 
 | 文件 | 用例数 | 重点 |
 |---|---|---|
@@ -436,6 +486,11 @@ python run_tests.py                           # 用例 + 覆盖率
 | `tests/redis/test_set.py` | 10 | 交并差、SMOVE、SPOP/SRANDMEMBER、SSCAN |
 | `tests/redis/test_zset.py` | 15 | ZADD 全标志、ZRANGE 的 REV/WITHSCORES/LIMIT、开区间、ZPOP、RESP3 形状 |
 | `tests/redis/test_stream.py` | 17 | XADD ID 规则、MAXLEN、XRANGE/XREAD、XDEL/XTRIM、RESP3 map |
+| `tests/redis/test_http_rejection.py` | 25 | HTTP 请求行/请求头/扩展方法断开（解析层假 socket + 进程内真实服务的裸 socket）、分片与流水线终止、`GET`/带 HTTP 文本的值仍是数据 |
+
+运行环境说明：在 redis-py 7.1.0 下 131 个中 130 个通过，`test_zset.test_zpopmin_zpopmax` 失败——它按 redis-py 8.x 的
+返回形状断言，基线同样失败，与 HTTP 拒绝无关；`test_http_rejection.py` 的解析层用例不依赖任何客户端。
+`serve` 子进程用例在 E2E：`python -m unittest tests.e2e.test_redis.RedisHttpRejectionE2E -v`（3 个）。
 
 ### 8.3 覆盖率（`coverage`，行覆盖）
 
@@ -461,6 +516,8 @@ python run_tests.py                           # 用例 + 覆盖率
 - 8 线程 × 30 次 `INCR`，结果 240，无丢更新；
 - `WATCH` 冲突时 `EXEC` 返回 nil，redis-py 抛 `WatchError`；
 - 二进制值（0x00–0xFF）、二进制 key；
+- 浏览器形态的 `text/plain` POST（请求体含 `FLUSHALL` 与一次可见写入）被直接断开，数据与命令计数不变；
+- 值或引号参数里带 HTTP 文本、`GET key` 仍按数据 / Redis 命令处理；
 - `python main.py serve` 子进程可被 redis-py 连接、读写、终止；
 - 端口重复绑定时启动失败（Windows 独占绑定）。
 

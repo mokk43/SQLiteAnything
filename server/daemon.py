@@ -12,7 +12,8 @@ import time
 import traceback
 
 from .log import log
-from .resp import (NO_REPLY, ProtocolError, ReplyError, RespReader, encode)
+from .resp import (NO_REPLY, HttpTrafficError, ProtocolError, ReplyError,
+                   RespReader, encode)
 
 
 class Handler:
@@ -31,6 +32,14 @@ class Handler:
 
     def execute(self, argv: list[bytes]):
         raise NotImplementedError
+
+    def has_command(self, name: bytes) -> bool:
+        """``name``（大写）是不是本协议会执行的命令。
+
+        RESP 读循环用它区分 HTTP 扩展方法（``PROPFIND / HTTP/1.1``）与合法的内联命令；
+        默认视为都是命令，此时只有固定的 HTTP 方法名单生效。
+        """
+        return True
 
     def send(self, reply) -> None:
         if reply is NO_REPLY or self.closed:
@@ -255,11 +264,16 @@ class Server:
                 log("INFO", f"[{name}] 客户端已断开 {addr}")
 
     def _resp_loop(self, handler: Handler, conn: socket.socket) -> None:
-        reader = RespReader(conn)
+        reader = RespReader(conn, is_command=handler.has_command)
         while not self._stop.is_set():
             try:
                 argv = reader.read_command()
             except EOFError:
+                break
+            except HttpTrafficError as exc:
+                # 跨协议攻击防护：不回复、不再读缓冲区，直接断开
+                log("WARN", f"[{self.middleware.name}] 收到 HTTP 流量（{exc}），"
+                            f"已关闭连接 {handler.addr}")
                 break
             except ProtocolError as exc:
                 handler.send(ReplyError(f"ERR Protocol error: {exc}"))

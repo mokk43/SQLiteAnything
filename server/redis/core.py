@@ -183,6 +183,9 @@ class RedisHandler(Handler):
         self.mw.total_commands += 1
         return handler(self, args)
 
+    def has_command(self, name: bytes) -> bool:
+        return name == b"QUIT" or name in CORE_COMMANDS or name in TYPE_COMMANDS
+
     def send(self, reply) -> None:
         super().send(reply)
         if self._close_after_reply:

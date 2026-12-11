@@ -29,7 +29,7 @@
 
 | 中间件 | parity 用例 | 一致 | 修复摘要（真实行为 → 模拟层原行为） |
 |---|---:|---:|---|
-| Redis | 34 | 34 | `TYPE` 简单字符串；TTL 四舍五入；SCAN 非法游标/COUNT 校验；HSCAN/SSCAN/ZSCAN 缺 key 不解析选项；带 count 的 ZPOPMIN RESP3 形状；RESP3 订阅模式；未知命令文案；CLIENT INFO 字段 |
+| Redis | 34（另有 3 条 HTTP 流量用例仅 sim 通过，未对真实环境执行） | 34 | `TYPE` 简单字符串；TTL 四舍五入；SCAN 非法游标/COUNT 校验；HSCAN/SSCAN/ZSCAN 缺 key 不解析选项；带 count 的 ZPOPMIN RESP3 形状；RESP3 订阅模式；未知命令文案；CLIENT INFO 字段 |
 | MongoDB | 33 | 33 | 版本/wire 改 7.0.48 / 21 / 48MB；listCollections/listIndexes 字段裁剪；drop 缺失集合回 ok；create 同选项幂等；空批量 16；`_id` 数组 53；writeError 顶层 keyPattern/keyValue；findAndModify、索引冲突 86/85 |
 | Elasticsearch | 26 | 26 | 写不存在索引自动建；mapping 改类型 400；默认 1 副本与 yellow；settings 字符串化；`_cat/indices` 11 列；GET 缺索引 404；动态 `float`；`doc_as_upsert` 优先；未知 settings 400 |
 | Neo4j | 36 | 36 | 属性只允许原始类型/同构数组；Java 浮点格式；IEEE 除零；`^` 恒浮点；round/toInteger/toBoolean；未知函数 SyntaxError；删除带关系节点 ConstraintValidationFailed；UNWIND 非列表按单元素；字面量 SKIP/LIMIT 解析期报错 |

@@ -6,10 +6,15 @@
 from __future__ import annotations
 
 import math
+import re
 
 
 class ProtocolError(Exception):
     """客户端发来的字节流不符合 RESP。"""
+
+
+class HttpTrafficError(ProtocolError):
+    """命令位置出现 HTTP 请求行或请求头：连接必须直接关闭，不回复也不再解析。"""
 
 
 class ReplyError(Exception):
@@ -41,16 +46,61 @@ NO_REPLY = _NoReply()
 """命令已自行完成输出（例如订阅确认），daemon 不需要再写。"""
 
 
+#: 一定是 HTTP 方法的名字（含 HTTP/2 prior-knowledge 的 PRI）。浏览器跨域发请求时
+#: 只会直接发 GET/HEAD/POST，其余方法要先发 OPTIONS 预检，所以这份名单已覆盖浏览器。
+HTTP_METHODS = (b"GET", b"HEAD", b"POST", b"PUT", b"DELETE", b"CONNECT",
+                b"OPTIONS", b"TRACE", b"PATCH", b"PRI")
+_TOKEN = rb"[!#$%&'*+.^_`|~0-9A-Za-z-]+"
+#: HTTP 请求目标的四种形态：origin-form `/…`、`*`、absolute-form `scheme://…`、
+#: authority-form `host:port`。引号开头的参数（如 `""`）不是请求目标，仍交给内联分词。
+_HTTP_TARGET = (rb"(?:/[^ \t]*|\*|[A-Za-z][A-Za-z0-9+.-]*://[^ \t]*"
+                rb"|[^ \t/\x22\x27]+:[0-9]+)")
+#: HTTP 请求行：`方法 目标 HTTP/版本`，方法与版本不分大小写。三段式且目标是真正的请求
+#: 目标，才把它与 `GET key`（两段）、`SET k HTTP/1.1`（SET 是 Redis 命令）区分开。
+_HTTP_REQUEST_LINE = re.compile(
+    rb"[ \t]*(" + _TOKEN + rb")[ \t]+" + _HTTP_TARGET
+    + rb"[ \t]+HTTP/[0-9]+(?:\.[0-9]+)?[ \t]*",
+    re.IGNORECASE,
+)
+#: HTTP 请求头：命令位置上 token 后紧跟冒号（`Host:`、`Content-Type:`）。
+#: Redis 命令名不含冒号，合法的 RESP 帧头（`*3`、`$5`）也不含，所以不会误伤。
+_HTTP_HEADER_LINE = re.compile(rb"[ \t]*" + _TOKEN + rb":")
+
+
+def _http_signature(line: bytes, is_command=None) -> str | None:
+    """命令位置的一行带 HTTP 请求行/请求头特征时返回原因，否则返回 None。
+
+    请求行的方法在 :data:`HTTP_METHODS` 内，或不是 ``is_command`` 认得的命令时才算
+    HTTP：``SET / HTTP/1.1`` 这样方法本身是命令的行无法与合法内联命令区分，照常放行。
+    """
+    match = _HTTP_REQUEST_LINE.fullmatch(line)
+    if match:
+        method = match.group(1).upper()
+        if method in HTTP_METHODS or (is_command is not None and not is_command(method)):
+            return "HTTP request line"
+    if _HTTP_HEADER_LINE.match(line):
+        return "HTTP header line"
+    return None
+
+
 class RespReader:
-    """从 socket 增量读取命令，支持流水线与内联命令。"""
+    """从 socket 增量读取命令，支持流水线与内联命令。
+
+    命令位置（每条命令的首行，批量字符串内容不算）出现 HTTP 请求行或请求头时抛
+    :class:`HttpTrafficError`，并丢弃已缓冲的全部字节；之后每次读取都继续抛同一错误，
+    缓冲区里排在后面的命令不会被解析。``is_command(名字大写)`` 用来判断扩展方法
+    （如 ``PROPFIND``）是不是本服务的命令；不传则只认 :data:`HTTP_METHODS`。
+    """
 
     def __init__(self, sock, max_bulk: int = 512 * 1024 * 1024,
-                 max_args: int = 1024 * 1024) -> None:
+                 max_args: int = 1024 * 1024, is_command=None) -> None:
         self.sock = sock
         self.max_bulk = max_bulk
         self.max_args = max_args
+        self.is_command = is_command
         self.buf = bytearray()
         self.eof = False
+        self._http_reason: str | None = None
 
     # ------------------------------------------------------------ 底层读取
 
@@ -83,12 +133,19 @@ class RespReader:
 
     def read_command(self) -> list[bytes] | None:
         """返回一条命令；连接正常关闭返回 None。"""
+        if self._http_reason is not None:
+            raise HttpTrafficError(self._http_reason)
         try:
             line = self._readline()
         except EOFError:
             return None
         if not line:
             return []
+        reason = _http_signature(line, self.is_command)
+        if reason is not None:
+            self._http_reason = reason
+            self.buf.clear()
+            raise HttpTrafficError(reason)
         marker = line[:1]
         if marker == b"*":
             try:

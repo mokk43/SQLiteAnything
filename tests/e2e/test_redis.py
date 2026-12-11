@@ -2,6 +2,8 @@
 
 - :class:`RedisLifecycleE2E`：C01–C09，带 ``-v`` 启动，用服务端日志统计连接/断开；
 - :class:`RedisOperationsE2E`：M01–M09（元数据）、D01–D09（数据），不带 ``-v``。
+- :class:`RedisHttpRejectionE2E`：H01–H03，浏览器形态的 HTTP 流量被直接断开（控制台关闭、
+  未设密码）；这里只证明服务端对这些字节的处理，不涉及浏览器能否到达回环端口。
 
 口径见 ``docs/e2e-plan.md`` 第 5–7 节。连接计数以 ``-v`` 日志为权威口径，
 ``INFO connected_clients`` 只做「至少 N」和「回落到基线」的辅助校验。
@@ -674,6 +676,129 @@ class RedisOperationsE2E(_RedisBase):
             client.zadd(p + ":z", {"m": 9.5})
             self.assertEqual(client.zscore(p + ":z", "m"), 9.5)
             self.assertEqual(client.zcard(p + ":z"), 1)
+        finally:
+            self.close_client(client)
+
+
+#: 浏览器 ``text/plain`` 表单 POST 能控制的就是请求体：一条毁数据的命令加一次可见写入。
+HOSTILE_BODY = b"FLUSHALL\r\nSET {pwned} yes\r\n"
+
+
+def _browser_post(port: int, body: bytes) -> bytes:
+    head = (
+        b"POST / HTTP/1.1\r\n"
+        b"Host: 127.0.0.1:%d\r\n"
+        b"Content-Length: %d\r\n"
+        b"Origin: http://evil.example\r\n"
+        b"Content-Type: text/plain\r\n"
+        b"\r\n"
+    ) % (port, len(body))
+    return head + body
+
+
+def _send_and_drain(port: int, payload: bytes, timeout: float = 5.0) -> bytes:
+    """发送 ``payload`` 并等服务端关闭连接；返回关闭前收到的字节（应为空）。"""
+    with socket.create_connection(("127.0.0.1", port), timeout=timeout) as sock:
+        sock.sendall(payload)
+        received = b""
+        while True:
+            try:
+                chunk = sock.recv(4096)
+            except ConnectionError:  # 缓冲区里还有未读数据时关闭会表现为 RST
+                return received
+            except socket.timeout:
+                raise AssertionError("服务端没有关闭连接") from None
+            if not chunk:
+                return received
+            received += chunk
+
+
+@unittest.skipUnless(redis is not None, REDIS_MISSING)
+class RedisHttpRejectionE2E(_RedisBase):
+    """H01–H03：真子进程（控制台关闭、未设 requirepass）上的 HTTP 流量必须被直接断开。"""
+
+    def tearDown(self) -> None:
+        client = self.client()
+        try:
+            for key in self.scan_keys(client, self.prefix + ":*"):
+                client.delete(key)
+        finally:
+            self.close_client(client)
+
+    def seed(self, client) -> dict:
+        """写入带前缀的种子数据，返回之后用来核对「没被改动」的快照。"""
+        p = self.prefix
+        client.set(p + ":seed", "original")
+        client.hset(p + ":profile", mapping={"name": "alice", "role": "admin"})
+        client.rpush(p + ":queue", "a", "b", "c")
+        return self.snapshot(client)
+
+    def snapshot(self, client) -> dict:
+        p = self.prefix
+        return {
+            "keys": sorted(self.scan_keys(client, p + ":*")),
+            "dbsize": client.dbsize(),
+            "seed": client.get(p + ":seed"),
+            "profile": client.hgetall(p + ":profile"),
+            "queue": client.lrange(p + ":queue", 0, -1),
+        }
+
+    def test_h01_browser_post_is_closed_and_data_is_untouched(self):
+        """H01 浏览器形态的 POST（体含 FLUSHALL + 可见写入）：断开、无回复、数据不变。"""
+        client = self.client()
+        try:
+            before = self.seed(client)
+            pwned = self.prefix + ":pwned"
+            body = HOSTILE_BODY.replace(b"{pwned}", pwned.encode())
+            port = self.serve.port("redis")
+            self.assertEqual(_send_and_drain(port, _browser_post(port, body)), b"")
+            self.assertEqual(self.snapshot(client), before)
+            self.assertEqual(client.exists(pwned), 0)
+            self.assert_alive()
+        finally:
+            self.close_client(client)
+
+    def test_h02_signature_alone_closes_the_connection(self):
+        """H02 只发请求行或 Host 头（后面没有任何字节）也会被立即断开，不等后续内容。"""
+        client = self.client()
+        try:
+            before = self.seed(client)
+            port = self.serve.port("redis")
+            for payload in (b"POST / HTTP/1.1\r\n", b"get /x http/1.0\r\n",
+                            b"PROPFIND / HTTP/1.1\r\n", b"Host: 127.0.0.1\r\n",
+                            b"$x: 1\r\n"):
+                with self.subTest(payload=payload):
+                    self.assertEqual(_send_and_drain(port, payload), b"")
+            self.assertEqual(self.snapshot(client), before)
+        finally:
+            self.close_client(client)
+
+    def test_h03_get_and_http_looking_values_still_work(self):
+        """H03 GET 仍是 Redis 命令；值/引号参数里的 HTTP 文本只是数据；流水线照常。"""
+        client = self.client()
+        p = self.prefix
+        try:
+            hostile = _browser_post(self.serve.port("redis"), b"FLUSHALL\r\n")
+            client.set(p + ":as-value", hostile)
+            self.assertEqual(client.get(p + ":as-value"), hostile)
+            port = self.serve.port("redis")
+            with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+                sock.settimeout(5)
+                sock.sendall(
+                    ('SET %s:q "POST / HTTP/1.1"\r\nGET %s:q\r\n' % (p, p)).encode())
+                expected = b"+OK\r\n$15\r\nPOST / HTTP/1.1\r\n"
+                data = b""
+                while len(data) < len(expected):
+                    chunk = sock.recv(len(expected) - len(data))
+                    if not chunk:
+                        break
+                    data += chunk
+            self.assertEqual(data, expected)
+            pipe = client.pipeline(transaction=False)
+            for index in range(20):
+                pipe.set(f"{p}:pipe:{index}", index)
+            pipe.get(p + ":pipe:19")
+            self.assertEqual(pipe.execute()[-1], b"19")
         finally:
             self.close_client(client)
 
