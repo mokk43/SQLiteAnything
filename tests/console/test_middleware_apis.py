@@ -6,6 +6,7 @@ import os
 import sqlite3
 import unittest
 
+from server.redis.engine import Engine
 from tests.console.helper import ConsoleTestServer
 
 
@@ -53,6 +54,57 @@ class RedisConsoleTests(DataConsoleCase):
         self.assertEqual(status, 200)
         self.assertEqual(payload["data"]["dbs"], 16)
         self.assertTrue(payload["data"]["databases"])
+
+    TABLES = ("kv", "kv_str", "kv_hash", "kv_list", "kv_set", "kv_zset", "kv_stream", "kv_ver")
+
+    def redis_rows(self) -> dict[str, list[tuple]]:
+        conn = sqlite3.connect(os.path.join(self.server.tmp, "redis.db"))
+        try:
+            return {table: conn.execute(f"SELECT * FROM {table} ORDER BY 1, 2, 3").fetchall()
+                    for table in self.TABLES}
+        finally:
+            conn.close()
+
+    def test_viewing_an_expired_key_does_not_modify_the_database(self):
+        # 过期键只当作不存在：GET 查看不能顺手删行、推进版本号（惰性清理只留给 RESP 命令）
+        status, payload = self.server.api(
+            "PUT", "/api/redis/key", body={"db": 0, "key": "view:stale", "value": "old"})
+        self.assertEqual(status, 200, payload)
+        conn = sqlite3.connect(os.path.join(self.server.tmp, "redis.db"))
+        conn.execute("UPDATE kv SET expire_at=1 WHERE key=?", (b"view:stale",))
+        conn.commit()
+        conn.close()
+        before = self.redis_rows()
+        self.assertIn((0, b"view:stale"), [(row[0], row[1]) for row in before["kv_str"]])
+
+        status, payload = self.server.api(
+            "GET", "/api/redis/key", query={"db": 0, "key": "view:stale"})
+        self.assertEqual((status, payload["error"]["code"]), (404, "NoSuchKey"))
+        status, payload = self.server.api(
+            "GET", "/api/redis/keys", query={"db": 0, "pattern": "view:*"})
+        self.assertEqual((status, payload["data"]["keys"]), (200, []))
+        status, _ = self.server.api("GET", "/api/redis/overview")
+        self.assertEqual(status, 200)
+
+        self.assertEqual(self.redis_rows(), before)
+
+    def test_engine_readonly_mode_skips_lazy_expiry_but_default_still_cleans_up(self):
+        path = os.path.join(self.server.tmp, "redis.db")
+        status, payload = self.server.api(
+            "PUT", "/api/redis/key", body={"db": 0, "key": "view:engine", "value": "old"})
+        self.assertEqual(status, 200, payload)
+        conn = sqlite3.connect(path, isolation_level=None)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("UPDATE kv SET expire_at=1 WHERE key=?", (b"view:engine",))
+            before = self.redis_rows()
+            self.assertIsNone(Engine(conn, 0, readonly=True).type_of(b"view:engine"))
+            self.assertEqual(self.redis_rows(), before)
+            self.assertIsNone(Engine(conn, 0).type_of(b"view:engine"))  # RESP 命令的行为
+            self.assertNotEqual(self.redis_rows(), before)
+            self.assertNotIn(b"view:engine", [row[1] for row in self.redis_rows()["kv"]])
+        finally:
+            conn.close()
 
 
 class MongoConsoleTests(DataConsoleCase):

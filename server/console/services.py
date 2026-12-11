@@ -170,7 +170,7 @@ def handle(middleware, request):
         raise _missing(path, method)
     if method != "POST":
         raise _method_not_allowed(method, path)
-    body = read_json(request)
+    body = read_json(request) if request.body else {}  # 无输入的脚本调用不需要 Content-Type
     port = body.get("port") if "port" in body else None
     if action == "stop":
         return ok(_call(supervisor, "stop", name, persist=True))

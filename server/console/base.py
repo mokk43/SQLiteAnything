@@ -48,8 +48,33 @@ def fail(message: str, *, status: int = 400,
         headers={"Cache-Control": "no-store"})
 
 
+def is_json_media_type(declared: str | None) -> bool:
+    """``Content-Type`` 恰好声明了一个 ``application/json``（允许 ``charset`` 等参数）。
+
+    重复的 Content-Type 头会被合并成 ``a, b``，而浏览器判断是否需要 CORS 预检时取的是
+    **最后**一个类型：``application/json;x=1, text/plain`` 在浏览器眼里是不预检的
+    ``text/plain``。所以含逗号的值一律不算 JSON。
+    """
+    if declared is None or "," in declared:
+        return False
+    return declared.split(";", 1)[0].strip().lower() == "application/json"
+
+
+def require_json_media_type(request: Request) -> None:
+    """请求的 Content-Type 不是单个 ``application/json`` 就抛 415。"""
+    if not is_json_media_type(request.header("content-type")):
+        raise ApiError("写接口只接受 Content-Type: application/json 的请求体",
+                       status=415, code="UnsupportedMediaType")
+
+
 def read_json(request: Request) -> dict:
-    """读 JSON 请求体；空 body 当 ``{}``，非法 JSON 抛 :class:`ApiError`。"""
+    """读 JSON 请求体；空 body 当 ``{}``，非法 JSON 抛 :class:`ApiError`。
+
+    读 JSON 的接口无论有没有请求体都要求 ``Content-Type: application/json``
+    （空 body 的 ``POST /api/redis/flush`` 也一样）；body 本来就可选的接口
+    先判断 ``request.body`` 再调用。
+    """
+    require_json_media_type(request)
     if not request.body:
         return {}
     try:
