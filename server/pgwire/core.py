@@ -15,6 +15,7 @@ import threading
 import time
 import traceback
 
+from .. import sqlguard
 from ..daemon import Handler, Middleware
 from ..log import log
 from . import types, wire
@@ -371,8 +372,8 @@ class PgWireHandler(Handler):
                 return False
 
         try:
-            conn = sqlite3.connect(self.mw.path, isolation_level=None,
-                                   check_same_thread=False)
+            conn = sqlguard.connect(self.mw.path, isolation_level=None,
+                                    check_same_thread=False)
             conn.execute("PRAGMA busy_timeout=5000")
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
@@ -650,6 +651,8 @@ class PgWireHandler(Handler):
         if portal.columns is None:
             portal.columns = self.session.describe(
                 portal.statement.sql, portal.statement.oids)
+        elif portal.columns:
+            self.session.refuse_rows_if_aborted()
         if portal.columns is None:
             self._write(wire.no_data())
             return
@@ -670,6 +673,9 @@ class PgWireHandler(Handler):
         if portal.result is None and not portal.done:
             portal.result = self.session.execute(
                 portal.statement.sql, portal.values, portal.statement.oids)
+        elif portal.result is not None and portal.result.columns is not None:
+            # 续取旧门户的缓存行：事务已失败就不能再吐结果
+            self.session.refuse_rows_if_aborted()
         result = portal.result
         if result is None:
             self._write(wire.command_complete("SELECT 0"))

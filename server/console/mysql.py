@@ -15,6 +15,7 @@ import os
 import sqlite3
 import time
 
+from .. import sqlguard
 from ..mysql.sql import Session, first_keyword
 from ..s3.http import HttpResponse, Request
 from . import demo as demo_api
@@ -62,13 +63,22 @@ def _path(middleware, service: str) -> str:
     return os.path.join(os.path.abspath(middleware.data_dir), f"{service}.db")
 
 
-def _open(middleware, service: str, *, must_exist: bool = True) -> sqlite3.Connection:
+def _open(middleware, service: str, *, must_exist: bool = True,
+          arm: bool = True) -> sqlite3.Connection:
+    """打开数据文件；默认直接装上文件系统护栏，库里存的视图/触发器也受策略约束。
+
+    ``arm=False`` 只给 ``Session`` 用：它要先在连接上建 ``information_schema``，
+    建完自己 ``arm``。
+    """
     path = _path(middleware, service)
     if must_exist and not os.path.exists(path):
         raise ApiError(f"{service} 数据文件不存在：{path}", status=404,
                        code="NotFound")
     try:
-        return sqlite3.connect(path, isolation_level=None)
+        conn = sqlguard.connect(path, isolation_level=None)
+        if arm:
+            sqlguard.arm(conn)
+        return conn
     except sqlite3.Error as exc:
         raise ApiError(f"打开 {service} 数据文件失败：{exc}", status=500,
                        code="DatabaseError") from None
@@ -186,13 +196,13 @@ def _query(middleware, service: str, request: Request) -> HttpResponse:
         raise ApiError(f"只允许只读语句（SELECT / SHOW / DESCRIBE / EXPLAIN），"
                        f"收到 {head or '空'}", status=400, code="ReadOnly")
     version, _ = SERVICES[service]
-    conn = _open(middleware, service)
+    conn = _open(middleware, service, arm=False)
     try:
+        # Session 初始化要 ATTACH/填充 information_schema，必须在 query_only 之前，
+        # 建完 information_schema 后由 Session 给连接装上文件系统护栏。
         session = Session(
             conn, database="sqliteany", user="console",
             server_version=version, connection_id=0)
-        # Session 初始化要 ATTACH/填充 information_schema，必须在 query_only 之前；
-        # 之后只执行 Session.execute 的只读分支。
         conn.execute("PRAGMA query_only=ON")
         started = time.perf_counter()
         try:

@@ -10,9 +10,9 @@
 """
 from __future__ import annotations
 
-import sqlite3
 import unittest
 
+from server import sqlguard
 from server.mysql.sql import (
     MySQLError,
     Session,
@@ -94,7 +94,7 @@ INJECTIONS = [
 
 
 def make_session(database: str = "demo", user: str = "root") -> Session:
-    conn = sqlite3.connect(":memory:", isolation_level=None)
+    conn = sqlguard.connect(":memory:", isolation_level=None)
     return Session(conn, database=database, user=user,
                    server_version="8.0.36", connection_id=7)
 

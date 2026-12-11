@@ -22,6 +22,7 @@ import sqlite3
 import time
 from dataclasses import dataclass, field
 
+from .. import sqlguard
 from . import types
 from .wire import SERVER_VERSION, SERVER_VERSION_NUM, VERSION_TEXT
 
@@ -1848,10 +1849,20 @@ def infer_columns(original: str, conn: sqlite3.Connection, description,
 
 # ---------------------------------------------------------------- 错误翻译
 
+def _aborted_transaction_error() -> PgError:
+    return PgError(
+        IN_TRANSACTION_ABORTED,
+        "当前事务已中止，命令被忽略，直到事务块结束",
+        hint="执行 ROLLBACK 结束事务，或 ROLLBACK TO SAVEPOINT 回滚到保存点")
+
+
 def _sqlite_error(exc: sqlite3.Error) -> PgError:
     """把 SQLite 的英文错误翻成带 SQLSTATE 的中文错误。"""
     message = str(exc)
     lower = message.lower()
+    if sqlguard.is_denied(exc):
+        return PgError("42501", "权限不足：不允许执行 SQLite 文件系统/扩展相关操作"
+                                f"（{message}）", detail=message)
     if "no such table" in lower:
         name = message.split(":", 1)[-1].strip()
         return PgError(UNDEFINED_TABLE, f"表不存在：{name}", detail=message)
@@ -2034,6 +2045,8 @@ class Session:
         if options:
             for key, value in options.items():
                 self.settings[key.strip().lower()] = value
+        # 握手阶段的可信 PRAGMA 已做完；之后这条连接只执行客户端语句
+        sqlguard.arm(conn)
 
     # ------------------------------------------------------------ 生命周期
 
@@ -2047,6 +2060,15 @@ class Session:
             self.conn.close()
         except sqlite3.Error:
             pass
+
+    def refuse_rows_if_aborted(self) -> None:
+        """失败事务（E）里只有事务出口能执行，不能再产出结果行：
+
+        Describe 要预执行 SELECT、续取旧门户要吐缓存的行，都得先过这一关
+        （与 PostgreSQL 对返回数据的语句的处理一致，仍允许 Describe ROLLBACK 等）。
+        """
+        if self.tx_status == "E":
+            raise _aborted_transaction_error()
 
     def record_error(self) -> None:
         """语句失败：事务中 → 失败事务（E），其它状态不动。"""
@@ -2091,10 +2113,7 @@ class Session:
         kind = classify(clean)
         if self.tx_status == "E" and kind not in (
                 "rollback", "commit", "rollback_to"):
-            raise PgError(
-                IN_TRANSACTION_ABORTED,
-                "当前事务已中止，命令被忽略，直到事务块结束",
-                hint="执行 ROLLBACK 结束事务，或 ROLLBACK TO SAVEPOINT 回滚到保存点")
+            raise _aborted_transaction_error()
         if kind == "begin":
             return self._begin()
         if kind == "commit":
@@ -2478,6 +2497,11 @@ class Session:
     def _run_maintenance(self, sql: str) -> Result:
         head = first_keyword(sql)
         if head == "vacuum" and self.tx_status != "I":
+            # 护栏先于事务块检查：驱动默认 autocommit=off 时 VACUUM INTO 也要报 42501
+            try:
+                sqlguard.check_statement(sql)
+            except sqlguard.ForbiddenSQL as exc:
+                raise _sqlite_error(exc) from None
             raise PgError(NO_ACTIVE_SQL_TRANSACTION,
                           "VACUUM 不能在事务块中运行")
         if head == "vacuum" and re.search(r"(?is)\bfull\b", sql):
@@ -2503,6 +2527,8 @@ class Session:
         if not clean:
             return None
         kind = classify(clean)
+        if kind in ("show", "select"):
+            self.refuse_rows_if_aborted()
         if kind == "show":
             return self._show(clean).columns
         if kind == "select":

@@ -17,9 +17,9 @@
 | MongoDB | full | 464 | 33 | 38 命令；无多文档事务/Change Streams |
 | Elasticsearch | full | 402 | 26 | 52 路由；单节点，无 scroll/PIT/nested/geo |
 | Neo4j | full | 768 | 36 | Bolt 5.0 + Cypher 子集；无多库/集群/LOAD CSV |
-| PostgreSQL (pgwire) | full | 71 | 32 | wire 3.0 + 单库；支持模式/表/视图；控制台只读 SQL |
-| MySQL 5.7 | partial | 56 | 21 | 5.7 native 认证、文本查询、SHOW/information_schema、预处理；无 SSL/复制/存储过程 |
-| MySQL 8.0 | partial | 56 | 21 | 8.0 caching_sha2、文本查询、SHOW/information_schema、预处理；无 SSL/复制/存储过程 |
+| PostgreSQL (pgwire) | full | 88 | 33 | wire 3.0 + 单库；支持模式/表/视图；控制台只读 SQL |
+| MySQL 5.7 | partial | 90 | 22 | 5.7 native 认证、文本查询、SHOW/information_schema、预处理；无 SSL/复制/存储过程 |
+| MySQL 8.0 | partial | 90 | 22 | 8.0 caching_sha2、文本查询、SHOW/information_schema、预处理；无 SSL/复制/存储过程 |
 | Qdrant (vector) | full | 66 | 25 | collection/点/相似检索；无 HNSW/分片 |
 | MQTT | full | 78 | 23 | MQTT 3.1.1；无 QoS2/TLS/集群 |
 | S3 / MinIO | full | 477 | 38 | 25 操作；无多版本/真实 ACL/生命周期 |

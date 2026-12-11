@@ -1,4 +1,6 @@
 // 控制台 API 客户端：同源 /api，统一解析 {ok, data, error}。
+// 写请求的 JSON 请求体必须带 Content-Type: application/json（服务端 server/console/guard.py
+// 按它挡掉跨站表单 / text/plain）；原始字节上传走 api.upload（PUT）。
 export class ApiError extends Error {
   constructor(message, { code = "Error", status = 0, ...details } = {}) {
     super(message);

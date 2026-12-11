@@ -17,6 +17,7 @@ import threading
 import time
 import traceback
 
+from .. import sqlguard
 from ..daemon import Handler, Middleware
 from ..log import log
 from . import auth, wire
@@ -190,10 +191,11 @@ class MySQLHandler(Handler):
             self.session = None
 
     def _open_session(self, user: str, database: str | None) -> None:
-        conn = sqlite3.connect(self.mw.path, isolation_level=None,
-                               check_same_thread=False)
+        conn = sqlguard.connect(self.mw.path, isolation_level=None,
+                                check_same_thread=False)
         conn.execute("PRAGMA busy_timeout=5000")
         conn.execute("PRAGMA foreign_keys=OFF")
+        # Session 装好 information_schema 后会给这条连接装上文件系统护栏
         self.session = Session(
             conn,
             database=database or self.mw.database,

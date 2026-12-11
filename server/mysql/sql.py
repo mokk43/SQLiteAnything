@@ -14,6 +14,7 @@ import re
 import sqlite3
 import uuid
 
+from .. import sqlguard
 from . import wire
 
 __all__ = [
@@ -572,10 +573,15 @@ class Session:
             else "MySQL Community Server - GPL")
         self.variables["autocommit"] = "1"
         self._install_information_schema()
+        # 可信的 ATTACH/建表到此为止：先装护栏，再去读项目库里的 schema（视图、
+        # 触发器等已存的 SQL 也要受策略约束），之后这条连接只执行客户端语句
+        sqlguard.arm(conn)
+        self.refresh_information_schema()
 
     # ------------------------------------------------------------ 元数据
 
     def _install_information_schema(self) -> None:
+        """挂上内存 schema 并建好空表；填充见 :meth:`refresh_information_schema`。"""
         names = {row[1].lower() for row in self.conn.execute("PRAGMA database_list")}
         if "information_schema" in names:
             return
@@ -628,7 +634,6 @@ class Session:
                 TABLE_NAME TEXT, REFERENCED_TABLE_NAME TEXT);
             """
         )
-        self.refresh_information_schema()
 
     def _tables(self) -> list[str]:
         rows = self.conn.execute(
@@ -755,11 +760,21 @@ class Session:
 
     # ------------------------------------------------------------ 事务
 
-    def _begin_if_needed(self) -> None:
+    def _begin_if_needed(self) -> bool:
+        """autocommit=0 时按需开隐式事务；返回这次调用是否真的开了一个。"""
         if self.autocommit or self.in_transaction:
-            return
+            return False
         self.conn.execute("BEGIN")
         self.in_transaction = True
+        return True
+
+    def _statement_error(self, exc: sqlite3.Error, text: str,
+                         opened_transaction: bool) -> MySQLError:
+        """SQLite 错误 → MySQL 错误；护栏拒绝的语句等于没发生过：
+        只为它开的隐式事务也一并撤销，连接回到发语句之前的状态。"""
+        if opened_transaction and sqlguard.is_denied(exc):
+            self.rollback()
+        return _sqlite_error(exc, text)
 
     def commit(self) -> None:
         if self.in_transaction:
@@ -1081,16 +1096,31 @@ class Session:
 
     def _execute_ddl(self, text: str) -> Result:
         statements = translate_ddl(text, self)
-        if self.in_transaction:
-            # MySQL 的 DDL 隐式提交
+        pending = self.in_transaction
+        if pending:
+            # MySQL 的 DDL 隐式提交。先在保存点里执行再提交：护栏拒绝的 DDL
+            # 不能顺手把事务里还没提交的写入提交掉，拒绝时回滚到保存点即可
+            self.conn.execute("SAVEPOINT mysql_ddl")
+        try:
+            for statement in statements:
+                self.conn.execute(statement)
+        except sqlite3.Error as exc:
+            denied = sqlguard.is_denied(exc)
+            if pending and denied:
+                self.conn.execute("ROLLBACK TO mysql_ddl")
+                self.conn.execute("RELEASE mysql_ddl")
+            elif pending:
+                self.commit()
+            if denied:
+                raise _sqlite_error(exc, text) from None
+            raise
+        if pending:
             self.commit()
-        for statement in statements:
-            self.conn.execute(statement)
         self.refresh_information_schema()
         return Result(affected=0, info="")
 
     def _execute_dml(self, text: str) -> Result:
-        self._begin_if_needed()
+        opened = self._begin_if_needed()
         keyword = first_keyword(text)
         statement = self._upsert_sql(text) if _ON_DUP_PHRASE.search(text) else None
         if statement is None:
@@ -1098,7 +1128,7 @@ class Session:
         try:
             cursor = self.conn.execute(statement)
         except sqlite3.Error as exc:
-            raise _sqlite_error(exc, text) from None
+            raise self._statement_error(exc, text, opened) from None
         affected = cursor.rowcount if cursor.rowcount is not None else 0
         affected = max(affected, 0)
         insert_id = int(cursor.lastrowid or 0)
@@ -1163,12 +1193,12 @@ class Session:
                 + literals.restore(", ".join(assignments)))
 
     def _execute_select(self, text: str) -> Result:
-        self._begin_if_needed()
+        opened = self._begin_if_needed()
         statement = translate(text, self)
         try:
             cursor = self.conn.execute(statement)
         except sqlite3.Error as exc:
-            raise _sqlite_error(exc, text) from None
+            raise self._statement_error(exc, text, opened) from None
         description = cursor.description
         if description is None:
             return Result(affected=max(cursor.rowcount or 0, 0))
@@ -1254,6 +1284,11 @@ def _sqlite_error(exc: sqlite3.Error, sql: str) -> MySQLError:
     """把 SQLite 错误映射成 MySQL 错误码。"""
     message = str(exc)
     text = message.lower()
+    if sqlguard.is_denied(exc):
+        return MySQLError(
+            wire.ER_SPECIFIC_ACCESS_DENIED_ERROR,
+            "Access denied; SQLite filesystem/extension operation is not "
+            f"allowed ({message})", "42000")
     if "no such table" in text:
         return MySQLError(wire.ER_NO_SUCH_TABLE, message, "42S02")
     if "no such column" in text:

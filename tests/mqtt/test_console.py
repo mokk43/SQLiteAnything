@@ -16,8 +16,9 @@ from tests.mqtt.helper import MqttTestServer, wait_until
 
 def make_request(method: str, path: str, *, query: str = "", body=None) -> Request:
     raw_body = b"" if body is None else json.dumps(body, ensure_ascii=False).encode("utf-8")
+    headers = {} if body is None else {"content-type": "application/json"}
     return Request(method=method, target=path + (f"?{query}" if query else ""),
-                   raw_path=path, path=path, raw_query=query, body=raw_body)
+                   raw_path=path, path=path, raw_query=query, headers=headers, body=raw_body)
 
 
 def payload_of(response):

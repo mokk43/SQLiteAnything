@@ -33,6 +33,7 @@ class ConsoleCase(unittest.TestCase):
             method=method,
             path=path,
             raw_query=query,
+            headers={} if body is None else {"content-type": "application/json"},
             body=b"" if body is None else json.dumps(
                 body, ensure_ascii=False).encode("utf-8"),
         )

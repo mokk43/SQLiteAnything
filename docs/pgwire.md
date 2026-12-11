@@ -28,7 +28,7 @@
 | 默认端口 | `5432`（`app.ini` 的 `[pgwire] port` 或命令行可改） |
 | 单库 | 所有客户端的 database 名都落到同一个 `pgwire.db`（差异见第 10 节） |
 | 控制台 | `#/pgwire`：表清单、列结构、前 100 行预览、只读 SQL 试跑 |
-| 用例 | **71 个进程内用例**（7 个文件，全部手写 PostgreSQL 报文） |
+| 用例 | **88 个进程内用例**（8 个文件，全部手写 PostgreSQL 报文） |
 | 已验证方式 | 原始 socket 逐条断言报文；psycopg 3.3.9 手动联调；psql/psycopg2/JDBC/SQLAlchemy 未安装 |
 
 **适合**：本地开发/CI 的 PostgreSQL 替身、跑单元测试与 SQLAlchemy/psycopg 迁移脚本、
@@ -237,7 +237,7 @@ ErrorResponse `E` 至少包含：
 本机实际做过三层验证：
 
 1. 用原始 socket 按 PostgreSQL 文档逐字节构造报文（`tests/pgwire/helper.py`），
-   验证上表所有消息序列、SQLSTATE、OID 与文本格式（71 个用例，不依赖第三方库）；
+   验证上表所有消息序列、SQLSTATE、OID 与文本格式（88 个用例，不依赖第三方库）；
 2. 把 psql / psycopg / SQLAlchemy / JDBC 连接后常发的 24 条启动语句写成用例
    （`tests/pgwire/test_simple.py::STARTUP_QUERIES`），逐条断言不报错；
 3. 用本机已装的 **psycopg 3.3.9** 手动联调（只作验证，不写进测试依赖）：连接、
@@ -356,7 +356,7 @@ ErrorResponse `E` 至少包含：
 | `GRANT` / `REVOKE` / `REINDEX` / `CLUSTER` / `CHECKPOINT` | `0A000` |
 | `CREATE DATABASE/USER/ROLE/EXTENSION/FUNCTION/...` | `0A000` |
 | `DECLARE` / `FETCH` / `MOVE` / `CLOSE`（服务器端游标）、SQL 级 `PREPARE` / `EXECUTE` | `0A000` |
-| `PRAGMA`（SQLite 专有语法） | `0A000`；控制台 API 可以直接执行 PRAGMA |
+| `PRAGMA`（SQLite 专有语法） | `0A000`；控制台 API 可以执行只读自省 PRAGMA（见 5.4） |
 | `VACUUM FULL` | `0A000` |
 | 未知前端消息、`FunctionCall`、COPY 数据消息 | FATAL `08P01` / `0A000` 后关闭 |
 
@@ -387,6 +387,46 @@ ErrorResponse `E` 至少包含：
 `pg_settings`、PL/pgSQL、扩展/自定义类型、权限系统、`VACUUM FULL`、
 `COPY` 协议、通知推送、真实 SSL 证书。
 
+### 5.4 被拒绝的 SQLite 专有操作
+
+语句最终交给 SQLite 执行，而 SQLite 有一批真实 PostgreSQL 客户端不会发、却能碰文件系统
+的专有能力。下面这些在**每条客户端连接**上一律拒绝（含重连、简单查询、扩展查询的
+`Parse` / `Bind` / `Execute`，以及会执行 SQL 的 `Describe`）：
+
+| 被拒绝 | 行为 |
+|---|---|
+| `ATTACH [DATABASE]`、`DETACH [DATABASE]`、`VACUUM ... INTO` | `42501`（权限不足）；挂载同级服务库/其它项目库、写出任意路径文件 |
+| 函数 `load_extension`、`fts3_tokenizer`；带文件扩展的构建里的 `readfile` / `writefile` / `edit` | `42501`；扩展加载本身也保持关闭 |
+| `PRAGMA ...`（含 `temp_store_directory`、`data_store_directory`、`lock_proxy_file`、`writable_schema`、带参数的 `journal_mode`） | `0A000`（5.1）；即使从视图/`pragma_*` 间接触达，授权器也按同一张禁用清单拒绝 |
+
+被拒绝的语句不执行：简单查询回 `E` + `Z`，扩展查询回 `E` 并忽略到 `Sync`，显式事务
+里按 PostgreSQL 惯例进入失败状态 `E`（后续语句 `25P02`，`ROLLBACK` / 回滚到
+`SAVEPOINT` 后恢复）；失败状态下会产出结果行的 `Describe`（语句/门户）和续取旧门户
+同样回 `25P02`，`Describe` 一条 `ROLLBACK` 之类的事务出口不受影响。`Describe` 对
+非 SELECT 语句本来就不执行，不会触发。
+
+错误码与真实 PostgreSQL **有意不同**：真实服务器把 `ATTACH` / `DETACH` / `VACUUM INTO` /
+`PRAGMA` 当语法错误（`42601`）、`load_extension` 当函数不存在（`42883`）；模拟层识别出
+这些 SQLite 专有写法后给 `42501`（`PRAGMA` 在更早的分类阶段给 `0A000`）。两边都拒绝、
+连接都照常可用，这一点由 `tests/realenv/test_pgwire.py::PgSqliteOnlySurfaceParity`
+对拍，`tests/e2e/test_sql_filesystem_isolation.py` 用 psycopg 与手写报文各验一遍。
+
+URI 文件名、相对路径、大小写、注释、空白、前导 `;`、表达式拼出来的路径都绕不过：
+语句层按 SQLite 自己的词法检查首关键字，授权器（`sqlite3_set_authorizer`）再在编译期
+拦一遍。连接一建好就先上护栏，再读库里存的任何东西（控制台 `/api/pgwire/query` 的连接
+也一样），库里预先埋的视图/触发器不会在护栏生效前被求值。`VACUUM`（不带 `INTO`）内部要
+`ATTACH` 一个私有临时库，授权器只在语句层确认是原位 `VACUUM` 的那一次执行里放行这一种
+`ATTACH`，执行完立刻收回。
+
+仍可用：`pg_catalog` / `pg_tables` 查询、`VACUUM`（不带 `INTO`，事务块外）、`ANALYZE`、
+全部正常的 DDL/DML。控制台 `/api/pgwire/query` 的 `PRAGMA table_info` /
+`journal_mode`（不带参数）等只读自省也继续可用，写类 PRAGMA 同样被拒绝。
+
+**边界**：这是**项目数据隔离**，不是**操作系统级安全隔离**，也不是通用 SQL 沙箱。
+目的是让本机可信应用误发 SQLite 专有语句时，不会顺手读写同一项目里的其它服务库、
+其它项目的库，或在任意路径创建文件。同一 OS 用户下的恶意进程可以直接读写这些
+`.db` 文件，不可信的多租户也不在防护范围。规则的唯一来源是 `server/sqlguard.py`。
+
 ## 6. 技术架构
 
 ### 6.1 分层
@@ -398,6 +438,7 @@ ErrorResponse `E` 至少包含：
 server/pgwire/wire.py     消息编解码：读帧/写帧、Startup、Error/Notice、RowDescription
 server/pgwire/core.py     PgWireMiddleware / PgWireHandler：握手、认证、连接循环、门户状态机
 server/pgwire/sql.py      SQL 切分/改写/分类/执行、事务状态、SQLite 错误 → SQLSTATE
+server/sqlguard.py         客户端连接的文件系统护栏（见 5.4，与 mysql 共用）
 server/pgwire/types.py    OID/typlen/typmod、文本/二进制编解码
    │  sqlite3（标准库）
    ▼
@@ -507,7 +548,7 @@ python -m unittest discover -s tests/pgwire -t .
 只跑本模块，不依赖 psycopg/psycopg2；测试进程内起服务（临时目录 + `Server(port=0)`），
 用 `socket` 手写 StartupMessage / Query / Parse / Bind / Execute / Sync 字节。
 
-### 8.2 用例分布（71 个）
+### 8.2 用例分布（88 个）
 
 | 文件 | 用例 | 覆盖 |
 |---|---:|---|
@@ -517,7 +558,8 @@ python -m unittest discover -s tests/pgwire -t .
 | `test_transactions.py` | 9 | BEGIN/COMMIT/ROLLBACK、失败事务 E + 25P02、失败后 COMMIT→ROLLBACK、重复 BEGIN 警告、SAVEPOINT、两连接隔离 |
 | `test_extended.py` | 19 | 完整扩展序列、参数 OID、上下文参数类型推断、类型转换、二进制参数/结果、Describe、错误恢复、Close、PortalSuspended、空扩展查询、Flush |
 | `test_types.py` | 8 | 17 种声明类型 OID/长度、文本格式、值推断、浮点格式、NULL、timestamp/typmod、二进制降级、bool 二进制回环 |
-| `test_connections.py` | 4 | 两连接独立会话、异常断开回滚、连接计数、并发读 |
+| `test_connections.py` | 5 | 两连接独立会话、异常断开回滚、连接计数、并发读 |
+| `test_filesystem_isolation.py` | 17 | ATTACH/DETACH/VACUUM INTO 与危险函数在简单/扩展协议、Describe、事务块内被拒绝（`42501`），同级库哈希与输出目录不变，失败事务（Describe、续取旧门户同样 `25P02`）/重连状态正确，catalog 查询与裸 `VACUUM`/`ANALYZE` 仍可用 |
 
 ### 8.3 已验证的行为
 
@@ -599,6 +641,11 @@ python -m unittest discover -s tests/pgwire -t .
     真实存在的模式解析未限定表名，并影响 `current_schema()`；不做多级回退，
     也不改变 `pg_catalog` 的隐式查找优先级。
 20. **没有复制/热备/逻辑解码/连接池/`pg_stat_*`**。
+21. **多语句批次不是原子的**：简单查询里的 `a; b; c` 与扩展查询到 `Sync` 为止的
+    一串 `Execute`，在显式事务外每条写语句各自提交；后面的语句失败（包括被 SQLite
+    文件系统护栏拒绝，行为与 `42P01` 之类的普通错误一致）时，前面已完成的语句不会
+    回滚。真实 PostgreSQL 把这样的批次当成一个隐式事务整体回滚。需要原子性时请
+    显式 `BEGIN` ... `COMMIT`。
 
 ## 11. 扩展指南
 
@@ -675,7 +722,7 @@ date/timestamp 以文本存，`now()` 取改写时的 UTC 时间（不是事务�
 能。psycopg 3.3.9 已手动验证通过：连接、简单/扩展查询、`prepare=True`、
 `executemany`、二进制结果、Decimal/JSON/UUID/timestamp/bytea 往返、事务回滚、
 明文口令认证。psql、psycopg2、JDBC、SQLAlchemy 本机未安装，**未做这些客户端的联调**；
-协议层验证是 71 个原始 socket 用例。真实客户端如遇问题，按第 3.6 节思路补 compat 或用例。
+协议层验证是 88 个原始 socket 用例。真实客户端如遇问题，按第 3.6 节思路补 compat 或用例。
 
 **Q11：怎么查看当前有哪些连接/统计？**
 本模块不维护 `pg_stat_activity`；控制台首页能看到数据文件大小与表清单，
